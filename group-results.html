@@ -348,17 +348,82 @@
 <script>
 var _lastData = null;
 
-function downloadGroupResultsPDF() {
-  const heading = (document.getElementById('result-heading')?.textContent || 'Group-wise Results').trim();
-  const meta    = (document.getElementById('result-meta')?.textContent || '').trim();
-  exportPrintablePDF({
-    element: '#result-section',
-    button: '#btn-pdf',
-    title: heading,
-    subtitle: meta,
-    orientation: 'landscape',
-    filename: heading.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf',
-  });
+async function downloadGroupResultsPDF() {
+  if (!_lastData) { alert('Please generate results first.'); return; }
+  const btn = document.getElementById('btn-pdf');
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF…'; }
+
+  try {
+    const subjects  = _lastData.subjects || [];
+    const students  = _lastData.students || [];
+    const marks_map = _lastData.marks_map || {};
+    const group     = _lastData.group || '';
+    const heading   = (document.getElementById('result-heading')?.textContent || 'Group-wise Results').trim();
+    const meta      = (document.getElementById('result-meta')?.textContent || '').trim();
+
+    const headers = ['Roll', 'Name'];
+    subjects.forEach(sub => {
+      headers.push(sub.name + ' (Total)');
+      headers.push(sub.name + ' (Grade)');
+    });
+    headers.push('Total Mark', 'GPA', 'Grade');
+
+    const rows = students.map(stu => {
+      const r = [stu.roll || '', stu.name || ''];
+      const stuMarks = marks_map[stu.id] || {};
+      subjects.forEach(sub => {
+        const applicable = isApplicable(stu, sub, group);
+        const subData = stuMarks[sub.code];
+        if (!applicable) { r.push('—', '—'); return; }
+        if (!subData || subData.absent) {
+          const ab = (subData && subData.absent) ? 'Ab' : '—';
+          r.push(ab, ab);
+          return;
+        }
+        const totVal = (subData.total !== null && subData.total !== undefined)
+          ? subData.total
+          : ((subData.cq || 0) + (subData.mcq || 0) + (sub.hasPrac ? (subData.prac || 0) : 0));
+        r.push(String(totVal), subData.grade || '—');
+      });
+      r.push(
+        stu.total_mark !== undefined ? String(stu.total_mark) : '—',
+        stu.gpa !== undefined ? stu.gpa.toFixed(2) : '—',
+        stu.grade || '—'
+      );
+      return r;
+    });
+
+    const filename = heading.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
+    const res = await fetch('/api/pdf/export-printable', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: heading,
+        subtitle: meta,
+        orientation: 'landscape',
+        filename: filename,
+        tables: [{ headers: headers, rows: rows }],
+        signatures: ['Prepared By', 'Verified By', 'Principal'],
+      }),
+    });
+    if (!res.ok) {
+      let msg = 'PDF generation failed';
+      try { const d = await res.json(); msg = d.message || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+  } catch (err) {
+    alert('PDF download failed: ' + err.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+  }
 }
 
 (async function init() {
@@ -449,8 +514,7 @@ async function generateResults() {
 }
 
 function getSubCols(sub) {
-  if (sub.hasPrac) return ['CQ', 'MCQ', 'Practical'];
-  return ['CQ', 'MCQ'];
+  return ['Total', 'Grade'];
 }
 
 function isApplicable(stu, sub, group) {
@@ -488,7 +552,7 @@ function renderTable(data) {
   // Header row 1
   var row1 = document.createElement('tr');
   row1.className = 'hdr-row1';
-  ['Roll','Name','Registration No.'].forEach(function(txt) {
+  ['Roll','Name'].forEach(function(txt) {
     var th = document.createElement('th');
     th.className = 'col-fixed';
     th.textContent = txt;
@@ -527,7 +591,7 @@ function renderTable(data) {
   if (students.length === 0) {
     var tr = document.createElement('tr');
     var td = document.createElement('td');
-    var totalCols = 6 + subjects.reduce(function(acc,sub){ return acc + getSubCols(sub).length; }, 0);
+    var totalCols = 5 + subjects.reduce(function(acc,sub){ return acc + getSubCols(sub).length; }, 0);
     td.colSpan = totalCols;
     td.style.cssText = 'text-align:center;padding:24px;color:var(--muted);';
     td.textContent = 'No students found for this selection.';
@@ -537,31 +601,36 @@ function renderTable(data) {
 
   students.forEach(function(stu) {
     var tr = document.createElement('tr');
-    appendTd(tr, stu.roll,        'col-roll');
-    appendTd(tr, stu.name,        'col-fixed');
-    appendTd(tr, stu.reg || '—',  '');
+    appendTd(tr, stu.roll, 'col-roll');
+    appendTd(tr, stu.name, 'col-fixed');
 
     var stuMarks = marks_map[stu.id] || {};
     subjects.forEach(function(sub) {
       var applicable = isApplicable(stu, sub, group);
       var subData    = stuMarks[sub.code];
-      var subCols    = getSubCols(sub);
 
       if (!applicable) {
-        subCols.forEach(function() { appendTd(tr, '—', 'na-cell'); });
+        appendTd(tr, '—', 'na-cell');
+        appendTd(tr, '—', 'na-cell');
         return;
       }
       if (!subData || subData.absent) {
-        subCols.forEach(function() { appendTd(tr, (subData && subData.absent) ? 'Ab' : '—', (subData && subData.absent) ? 'absent-cell' : 'na-cell'); });
+        var absText = (subData && subData.absent) ? 'Ab' : '—';
+        var absCls  = (subData && subData.absent) ? 'absent-cell' : 'na-cell';
+        appendTd(tr, absText, absCls);
+        appendTd(tr, absText, absCls);
         return;
       }
-      subCols.forEach(function(col) {
-        var val;
-        if (col === 'CQ')       val = (subData.cq   !== null && subData.cq   !== undefined) ? subData.cq   : '—';
-        else if (col === 'MCQ') val = (subData.mcq  !== null && subData.mcq  !== undefined) ? subData.mcq  : '—';
-        else                    val = (subData.prac  !== null && subData.prac !== undefined) ? subData.prac : '—';
-        appendTd(tr, val, 'num-cell');
-      });
+      var totVal = (subData.total !== null && subData.total !== undefined)
+        ? subData.total
+        : ((subData.cq || 0) + (subData.mcq || 0) + (sub.hasPrac ? (subData.prac || 0) : 0));
+      var grdVal = subData.grade || '—';
+      appendTd(tr, totVal, 'num-cell');
+      var grdTd = document.createElement('td');
+      grdTd.className = 'num-cell';
+      grdTd.textContent = grdVal;
+      if (grdVal === 'F') grdTd.style.cssText = 'color:#b91c1c;font-weight:700;';
+      tr.appendChild(grdTd);
     });
     appendTd(tr, stu.total_mark !== undefined ? stu.total_mark : '—', 'num-cell');
     appendTd(tr, stu.gpa !== undefined ? stu.gpa.toFixed(2) : '—', 'num-cell');
@@ -597,15 +666,14 @@ function exportExcel() {
   var session   = _lastData.session;
   var exam_type = _lastData.exam_type;
 
-  var hdr1 = ['Roll', 'Name', 'Registration No.'];
-  var hdr2 = ['', '', ''];
+  var hdr1 = ['Roll', 'Name'];
+  var hdr2 = ['', ''];
   var merges = [
     { s:{r:0,c:0}, e:{r:1,c:0} },
-    { s:{r:0,c:1}, e:{r:1,c:1} },
-    { s:{r:0,c:2}, e:{r:1,c:2} }
+    { s:{r:0,c:1}, e:{r:1,c:1} }
   ];
 
-  var colIdx = 3;
+  var colIdx = 2;
   subjects.forEach(function(sub) {
     var subCols = getSubCols(sub);
     hdr1.push(sub.name);
@@ -632,19 +700,21 @@ function exportExcel() {
 
   var wsData = [hdr1, hdr2];
   students.forEach(function(stu) {
-    var row = [stu.roll, stu.name, stu.reg || ''];
+    var row = [stu.roll, stu.name];
     var stuMarks = marks_map[stu.id] || {};
     subjects.forEach(function(sub) {
       var applicable = isApplicable(stu, sub, group);
       var subData    = stuMarks[sub.code];
-      var subCols    = getSubCols(sub);
-      if (!applicable) { subCols.forEach(function(){ row.push('N/A'); }); return; }
-      if (!subData || subData.absent) { subCols.forEach(function(){ row.push((subData && subData.absent) ? 'Ab' : ''); }); return; }
-      subCols.forEach(function(col) {
-        if (col === 'CQ')       row.push((subData.cq   !== null && subData.cq   !== undefined) ? subData.cq   : '');
-        else if (col === 'MCQ') row.push((subData.mcq  !== null && subData.mcq  !== undefined) ? subData.mcq  : '');
-        else                    row.push((subData.prac  !== null && subData.prac !== undefined) ? subData.prac : '');
-      });
+      if (!applicable) { row.push('N/A', 'N/A'); return; }
+      if (!subData || subData.absent) {
+        var absTxt = (subData && subData.absent) ? 'Ab' : '';
+        row.push(absTxt, absTxt);
+        return;
+      }
+      var totVal = (subData.total !== null && subData.total !== undefined)
+        ? subData.total
+        : ((subData.cq || 0) + (subData.mcq || 0) + (sub.hasPrac ? (subData.prac || 0) : 0));
+      row.push(totVal, subData.grade || '');
     });
     row.push(stu.total_mark !== undefined ? stu.total_mark : '');
     row.push(stu.gpa !== undefined ? stu.gpa.toFixed(2) : '');
@@ -656,7 +726,7 @@ function exportExcel() {
   var ws = XLSX.utils.aoa_to_sheet(wsData);
   ws['!merges'] = merges;
 
-  var colWidths = [{wch:8},{wch:30},{wch:20}];
+  var colWidths = [{wch:8},{wch:30}];
   subjects.forEach(function(sub) {
     getSubCols(sub).forEach(function(){ colWidths.push({wch:9}); });
   });

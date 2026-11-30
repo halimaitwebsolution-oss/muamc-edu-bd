@@ -1015,14 +1015,35 @@ def get_group_results():
         Mark.subject_code.in_(all_codes),
     ).all()
 
-    # Build a nested map: marks_map[student_id][subject_code] = {cq, mcq, prac, absent}
+    # Build a nested map: marks_map[student_id][subject_code] = {cq, mcq, prac, absent, total, grade}
+    sub_by_code = {s['code']: s for s in subjects}
     marks_map = {}
     for m in mark_rows:
+        sub_meta = sub_by_code.get(m.subject_code, {})
+        is_abs = bool(m.absent) or (m.cq is None and m.mcq is None)
+        if is_abs:
+            sub_tot = None
+            sub_lg = 'Ab' if m.absent else '—'
+        else:
+            _cq   = min(int(m.cq or 0), sub_meta.get('cqMax', 70))
+            _mcq  = min(int(m.mcq or 0), sub_meta.get('mcqMax', 30))
+            _prac = min(int(m.prac or 0), 25) if sub_meta.get('hasPrac') else 0
+            sub_tot = _cq + _mcq + _prac
+            sub_lg, _ = _grade_letter(sub_tot)
+            if not _subject_passed(
+                _cq, _mcq, _prac,
+                bool(sub_meta.get('hasPrac')),
+                sub_meta.get('cqMax', 70),
+                sub_meta.get('mcqMax', 30),
+            ):
+                sub_lg = 'F'
         marks_map.setdefault(m.student_id, {})[m.subject_code] = {
             'cq':     m.cq   if m.cq   is not None else None,
             'mcq':    m.mcq  if m.mcq  is not None else None,
             'prac':   m.prac if m.prac is not None else None,
             'absent': bool(m.absent),
+            'total':  sub_tot,
+            'grade':  sub_lg,
         }
 
     # For Humanities: annotate each student with the subject codes applicable to them
