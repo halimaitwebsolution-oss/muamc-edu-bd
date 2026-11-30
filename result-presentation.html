@@ -389,7 +389,6 @@ body.fs-mode .fs-fab{display:inline-flex;}
     <div class="tb-badge"><span class="tb-dot off" id="sdot"></span><span id="stxt">No Data Loaded</span></div>
     <button class="btn-tb btn-sm" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
     <button class="btn-tb btn-sm" id="btn-tb-pdf" onclick="downloadPresentationPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
-    <button class="btn-tb" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
     <div class="dots-wrap">
       <button class="btn-dots" id="dots-btn" onclick="toggleDotsMenu(event)" title="View &amp; Menu Options">
         <i class="fas fa-ellipsis-v"></i>
@@ -419,11 +418,6 @@ body.fs-mode .fs-fab{display:inline-flex;}
   <a class="nt"        onclick="goSec('failures')"    href="#"><i class="fas fa-user-times ni"></i> Failed Students</a>
   <a class="nt"        onclick="goSec('leaders')"     href="#"><i class="fas fa-trophy ni"></i> Leaderboard</a>
   <a class="nt"        onclick="goSec('compare')"     href="#"><i class="fas fa-layer-group ni"></i> Group Comparison</a>
-  <div class="sb-div"></div>
-  <div class="sb-label">System</div>
-  <a class="nt" href="/result_analytics.html"><i class="fas fa-table ni"></i> Tabulation Sheet</a>
-  <a class="nt" href="/analytics"><i class="fas fa-cogs ni"></i> Admin Analytics</a>
-  <a class="nt" href="/"><i class="fas fa-home ni"></i> Dashboard</a>
 </aside>
 
 <!-- ══════ MAIN ════════════════════════════════════════════ -->
@@ -711,10 +705,10 @@ document.addEventListener('DOMContentLoaded', async()=>{
 });
 
 async function loadSettings(){
-  try{const r=await af('/api/settings'); if(r.ok&&r.data?.collegeName) document.getElementById('college-name-hd').textContent=r.data.collegeName;}catch(e){}
+  try{const r=await af('/api/presentation/settings'); if(r.ok&&r.data?.collegeName) document.getElementById('college-name-hd').textContent=r.data.collegeName;}catch(e){}
 }
 async function loadGlobalStats(){
-  try{const r=await af('/api/stats'); if(r.ok) globalStats=r.data;}catch(e){}
+  try{const r=await af('/api/presentation/stats'); if(r.ok) globalStats=r.data;}catch(e){}
 }
 
 /* ════ CASCADE FILTERS (class → session+exam for ALL groups) ═ */
@@ -729,7 +723,7 @@ async function onClsChange(){
 
   try{
     const results = await Promise.allSettled(
-      GRPS.map(g=>af(`/api/group-results/filters?cls=${e(cls)}&group=${e(g)}`))
+      GRPS.map(g=>af(`/api/presentation/filters?cls=${e(cls)}&group=${e(g)}`))
     );
     const sessSet = new Set(), examSet = new Set();
     results.forEach(res=>{
@@ -783,7 +777,7 @@ async function loadAll(){
 
   await Promise.all(GRPS.map(async grp=>{
     try{
-      const r=await af(`/api/group-results?cls=${e(cls)}&group=${e(grp)}&session=${e(ses)}&exam_type=${e(exam)}`);
+      const r=await af(`/api/presentation/results?cls=${e(cls)}&group=${e(grp)}&session=${e(ses)}&exam_type=${e(exam)}`);
       if(r.ok && r.students && r.students.length>0){
         // Only treat group as having exam data if at least one student has marks entered
         const hasAnyMarks = Object.keys(r.marks_map||{}).length > 0;
@@ -1571,16 +1565,9 @@ function toast(msg,type='info'){
   c.appendChild(t);setTimeout(()=>t.remove(),3800);
 }
 
-/* ════ LOGOUT ═════════════════════════════════════════════ */
-async function doLogout(){
-  try{await fetch('/api/logout',{method:'POST'});}catch(e){}
-  window.location.href='/login';
-}
-
 /* ════ API HELPER ═════════════════════════════════════════ */
 async function af(url){
-  const r=await fetch(API+url,{credentials:'include'});
-  if(r.status===401){window.location.href='/login';throw new Error('Unauthorized');}
+  const r=await fetch(API+url);
   if(!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }

@@ -519,9 +519,7 @@ def analytics_page():
 @app.route('/result-presentation.html')
 @app.route('/result-presentation')
 def result_presentation_page():
-    """Smart Result Analytics Presentation — charts, graphs, failure analysis, leaderboard."""
-    if not session.get('authenticated'):
-        return redirect('/login')
+    """Public Result Analytics Presentation — charts, graphs, failure analysis, leaderboard (no auth required)."""
     return _serve_html('result-presentation.html')
 
 
@@ -880,6 +878,30 @@ def normalize_exam_type(val):
     elif norm == 'hsc':
         return 'HSC'
     return s
+
+
+@app.route('/api/presentation/filters', methods=['GET'])
+def presentation_filters():
+    """Public filter metadata for the standalone Result Presentation page (no auth required)."""
+    return group_results_filters.__wrapped__()
+
+
+@app.route('/api/presentation/results', methods=['GET'])
+def presentation_results():
+    """Public group results for the standalone Result Presentation page (no auth required)."""
+    return get_group_results.__wrapped__()
+
+
+@app.route('/api/presentation/stats', methods=['GET'])
+def presentation_stats():
+    """Public aggregate stats for the standalone Result Presentation page (no auth required)."""
+    return get_stats.__wrapped__()
+
+
+@app.route('/api/presentation/settings', methods=['GET'])
+def presentation_settings():
+    """Public display settings for the standalone Result Presentation page (no auth required)."""
+    return get_settings.__wrapped__()
 
 
 @app.route('/api/group-results/filters', methods=['GET'])
