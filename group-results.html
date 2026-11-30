@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="/static/js/pdf-export.js"></script>
 
   <style>
     :root {
@@ -206,6 +207,14 @@
         padding: 14px 10px !important;
       }
     }
+    /* Final Print Area Override */
+    @media print {
+      html, body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .top-nav-bar, .site-header, .sidebar-overlay, #page-loader, .no-print,
+      .pg-hd, .card:not(#result-section .card), .btn-row, #action-bar, #loading-state { display: none !important; }
+      .main { margin: 0 !important; padding: 0 !important; width: 100% !important; display: block !important; }
+      #result-section { display: block !important; }
+    }
 </style>
 </head>
 <body>
@@ -322,6 +331,7 @@
         <div class="btn-row" style="margin-top:0;margin-bottom:16px;">
           <button class="btn btn-success" id="btn-export" onclick="exportExcel()">Export to Excel</button>
           <button class="btn btn-primary" id="btn-print" onclick="window.print()">Print Results</button>
+          <button class="btn btn-gold" id="btn-pdf" onclick="downloadGroupResultsPDF()">Download PDF</button>
         </div>
         <div id="table-wrapper">
           <table id="result-table">
@@ -337,6 +347,19 @@
 
 <script>
 var _lastData = null;
+
+function downloadGroupResultsPDF() {
+  const heading = (document.getElementById('result-heading')?.textContent || 'Group-wise Results').trim();
+  const meta    = (document.getElementById('result-meta')?.textContent || '').trim();
+  exportPrintablePDF({
+    element: '#result-section',
+    button: '#btn-pdf',
+    title: heading,
+    subtitle: meta,
+    orientation: 'landscape',
+    filename: heading.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf',
+  });
+}
 
 (async function init() {
   var res  = await fetch('/api/auth-status');

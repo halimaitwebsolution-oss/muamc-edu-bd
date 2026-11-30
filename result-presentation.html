@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Result Analytics Presentation — Moinuddin Adarsha Mohila College</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="/static/js/pdf-export.js"></script>
+<style>
+/* ─── TOKENS ──────────────────────────────────────────── */
+:root{
+  --navy:#0d2b45;--navy2:#174070;--navy3:#1f5490;
+  --gold:#a97c28;--gold2:#c9973a;--gold3:#e8b84b;
+  --slate:#f0f4f9;--white:#fff;
+  --txt:#0f172a;--txt2:#334155;--muted:#64748b;
+  --border:#dde3ed;--border2:#c8d2e0;
+  --green:#15803d;--green-bg:#f0fdf4;
+  --red:#dc2626;  --red-bg:#fef2f2;
+  --amber:#d97706;--amber-bg:#fffbeb;
+  --purple:#7c3aed;--purple-bg:#f5f3ff;
+  --cyan:#0891b2; --cyan-bg:#ecfeff;
+  --sh-sm:0 1px 4px rgba(13,43,69,.08),0 1px 3px rgba(13,43,69,.05);
+  --sh:0 4px 16px rgba(13,43,69,.10);
+  --sh-lg:0 8px 32px rgba(13,43,69,.16);
+  --r:6px;--r-md:10px;--r-lg:14px;
+  --sb:230px;--tb:68px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--slate);color:var(--txt);min-height:100vh;overflow-x:hidden;}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:#c8d2e0;border-radius:10px;}
+
+/* ─── ANIMATIONS ─────────────────────────────────────── */
+@keyframes fadeUp {from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+@keyframes spin   {to{transform:rotate(360deg)}}
+@keyframes pulse  {0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes glow   {0%,100%{box-shadow:0 0 8px rgba(201,151,58,.3)}50%{box-shadow:0 0 22px rgba(201,151,58,.7)}}
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+@keyframes countUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes barFill{from{width:0!important}to{}}
+
+.fu{animation:fadeUp .45s ease both;}
+.si{animation:scaleIn .4s ease both;}
+.d1{animation-delay:.05s}.d2{animation-delay:.10s}.d3{animation-delay:.15s}
+.d4{animation-delay:.20s}.d5{animation-delay:.25s}.d6{animation-delay:.30s}
+
+/* ─── TOPBAR ─────────────────────────────────────────── */
+.topbar{position:fixed;top:0;left:0;right:0;height:var(--tb);z-index:300;
+  background:linear-gradient(135deg,#09192b 0%,#0d2b45 60%,#132a44 100%);
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+  border-bottom:1px solid rgba(255,255,255,.07);box-shadow:0 4px 20px rgba(0,0,0,.28);}
+.tb-brand{display:flex;align-items:center;gap:13px;}
+.tb-logo{width:44px;height:44px;border-radius:50%;background:#fff;
+  border:2.5px solid var(--gold2);display:flex;align-items:center;justify-content:center;
+  overflow:hidden;flex-shrink:0;animation:glow 3s ease-in-out infinite;}
+.tb-logo img{width:100%;height:100%;object-fit:contain;}
+.tb-title h1{font-size:.86rem;font-weight:700;color:#fff;letter-spacing:.3px;line-height:1.2;}
+.tb-title p{font-size:.58rem;color:rgba(255,255,255,.42);margin-top:2px;}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.tb-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;
+  border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  font-size:.7rem;color:rgba(255,255,255,.72);font-weight:600;}
+.tb-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite;}
+.tb-dot.off{background:#94a3b8;animation:none;}
+.btn-tb{padding:7px 15px;border-radius:var(--r);cursor:pointer;border:1.5px solid rgba(255,255,255,.22);
+  background:transparent;color:rgba(255,255,255,.78);font-size:.74rem;font-family:Arial,sans-serif;
+  font-weight:600;transition:all .18s;}
+.btn-tb:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.5);color:#fff;}
+
+/* ─── SIDEBAR ────────────────────────────────────────── */
+.sidebar{position:fixed;left:0;top:var(--tb);width:var(--sb);height:calc(100vh - var(--tb));z-index:200;
+  background:linear-gradient(180deg,#0d2b45 0%,#09192b 100%);
+  border-right:1px solid rgba(255,255,255,.06);box-shadow:4px 0 20px rgba(0,0,0,.2);
+  display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.sb-label{padding:18px 16px 5px;font-size:.6rem;font-weight:700;letter-spacing:1.3px;
+  color:rgba(255,255,255,.22);text-transform:uppercase;}
+.nt{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;
+  font-size:.78rem;font-weight:500;color:rgba(255,255,255,.5);
+  border-left:3px solid transparent;text-decoration:none;transition:all .18s;}
+.nt .ni{width:17px;text-align:center;font-size:.8rem;opacity:.7;}
+.nt:hover{color:rgba(255,255,255,.88);background:rgba(255,255,255,.05);border-left-color:rgba(255,255,255,.18);}
+.nt:hover .ni{opacity:1;}
+.nt.active{color:var(--gold3);border-left-color:var(--gold2);background:rgba(255,255,255,.08);}
+.nt.active .ni{opacity:1;}
+.sb-div{height:1px;background:rgba(255,255,255,.07);margin:7px 0;}
+
+/* ─── MAIN ───────────────────────────────────────────── */
+.main{margin-left:var(--sb);margin-top:var(--tb);padding:26px 24px;min-height:calc(100vh - var(--tb));}
+
+/* ─── PAGE HEADER ────────────────────────────────────── */
+.pg-hd{display:flex;align-items:flex-start;justify-content:space-between;
+  flex-wrap:wrap;gap:14px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.pg-hd-l h2{font-size:1.25rem;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:9px;}
+.pg-hd-l h2 i{color:var(--gold2);}
+.pg-hd-l p{font-size:.76rem;color:var(--muted);margin-top:4px;}
+
+/* ─── FILTER CARD ────────────────────────────────────── */
+.fc{background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);
+  box-shadow:var(--sh-sm);padding:18px 20px;margin-bottom:22px;animation:fadeUp .4s ease both;}
+.fc-hd{display:flex;align-items:center;gap:9px;margin-bottom:14px;}
+.fc-hd h3{font-size:.86rem;font-weight:700;color:var(--navy);}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;align-items:end;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:.7rem;font-weight:700;color:var(--navy2);letter-spacing:.3px;text-transform:uppercase;}
+.fg select,.fg input{
+  padding:8px 11px;border:1.5px solid var(--border);border-radius:var(--r);
+  font-size:.81rem;font-family:Arial,sans-serif;color:var(--txt);background:#fafcff;
+  transition:border-color .18s,box-shadow .18s;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:26px;}
+.fg select:focus,.fg input:focus{outline:none;border-color:var(--navy3);box-shadow:0 0 0 3px rgba(31,84,144,.1);}
+.fg select:disabled{background:#f1f4f8;color:var(--muted);cursor:not-allowed;}
+
+/* ─── BUTTONS ────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border:none;border-radius:var(--r);
+  cursor:pointer;font-family:Arial,sans-serif;font-size:.8rem;font-weight:700;
+  transition:all .18s;text-decoration:none;white-space:nowrap;}
+.btn-primary{background:linear-gradient(135deg,var(--navy) 0%,var(--navy3) 100%);color:#fff;
+  box-shadow:0 2px 8px rgba(13,43,69,.25);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(13,43,69,.35);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-gold{background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 100%);color:#fff;
+  box-shadow:0 2px 8px rgba(169,124,40,.3);}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(169,124,40,.45);}
+.btn-sm{padding:6px 13px;font-size:.74rem;}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--txt2);font-weight:600;}
+.btn-outline:hover{border-color:var(--navy3);color:var(--navy);}
+
+/* ─── GROUP PILL TABS ────────────────────────────────── */
+.gp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.gp-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:20px;
+  font-size:.76rem;font-weight:700;cursor:pointer;border:2px solid transparent;
+  transition:all .2s;user-select:none;}
+.gp-tab.all   {background:#f1f5f9;color:var(--muted);border-color:var(--border);}
+.gp-tab.sci   {background:#f0f9ff;color:#0369a1;border-color:#bae6fd;}
+.gp-tab.hum   {background:#f0fdf4;color:#15803d;border-color:#bbf7d0;}
+.gp-tab.bus   {background:#fff7ed;color:#c2410c;border-color:#fed7aa;}
+.gp-tab.all.active  {background:var(--navy);color:#fff;border-color:var(--navy);}
+.gp-tab.sci.active  {background:#0369a1;color:#fff;border-color:#0369a1;}
+.gp-tab.hum.active  {background:#15803d;color:#fff;border-color:#15803d;}
+.gp-tab.bus.active  {background:#c2410c;color:#fff;border-color:#c2410c;}
+.gp-tab .cnt{font-size:.68rem;opacity:.85;}
+
+/* ─── KPI CARDS ──────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px;margin-bottom:22px;}
+.kpi-card{background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);
+  box-shadow:var(--sh-sm);padding:18px 16px;position:relative;overflow:hidden;
+  transition:transform .2s,box-shadow .2s;cursor:default;}
+.kpi-card:hover{transform:translateY(-3px);box-shadow:var(--sh);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kn::before{background:linear-gradient(90deg,var(--navy),var(--navy3));}
+.kg::before{background:linear-gradient(90deg,#15803d,#22c55e);}
+.kr::before{background:linear-gradient(90deg,#dc2626,#f87171);}
+.ko::before{background:linear-gradient(90deg,var(--gold),var(--gold3));}
+.kp::before{background:linear-gradient(90deg,#7c3aed,#a78bfa);}
+.kc::before{background:linear-gradient(90deg,#0891b2,#22d3ee);}
+.kpi-ico{width:40px;height:40px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:12px;}
+.kn .kpi-ico{background:rgba(13,43,69,.08);color:var(--navy3);}
+.kg .kpi-ico{background:var(--green-bg);color:var(--green);}
+.kr .kpi-ico{background:var(--red-bg);color:var(--red);}
+.ko .kpi-ico{background:rgba(201,151,58,.1);color:var(--gold);}
+.kp .kpi-ico{background:var(--purple-bg);color:var(--purple);}
+.kc .kpi-ico{background:var(--cyan-bg);color:var(--cyan);}
+.kpi-val{font-size:1.8rem;font-weight:800;color:var(--txt);line-height:1;margin-bottom:3px;letter-spacing:-1px;}
+.kpi-lbl{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+.kpi-sub{font-size:.74rem;color:var(--muted);margin-top:5px;}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.67rem;font-weight:700;}
+.bg{background:var(--green-bg);color:var(--green);}
+.br{background:var(--red-bg);color:var(--red);}
+.ba{background:var(--amber-bg);color:var(--amber);}
+.bn{background:rgba(13,43,69,.08);color:var(--navy);}
+.bp{background:var(--purple-bg);color:var(--purple);}
+
+/* ─── SECTION CARDS ──────────────────────────────────── */
+.sc{background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);
+  box-shadow:var(--sh-sm);margin-bottom:20px;overflow:hidden;}
+.sc-hd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,#fafcff 0%,#f7f9fd 100%);}
+.sc-hd-l{display:flex;align-items:center;gap:9px;}
+.sc-ico{width:32px;height:32px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:.85rem;}
+.ico-n{background:rgba(13,43,69,.08);color:var(--navy3);}
+.ico-g{background:var(--green-bg);color:var(--green);}
+.ico-r{background:var(--red-bg);color:var(--red);}
+.ico-o{background:rgba(201,151,58,.1);color:var(--gold);}
+.ico-p{background:var(--purple-bg);color:var(--purple);}
+.ico-c{background:var(--cyan-bg);color:var(--cyan);}
+.sc-hd h3{font-size:.88rem;font-weight:700;color:var(--navy);}
+.sc-hd p{font-size:.7rem;color:var(--muted);margin-top:2px;}
+.sc-body{padding:18px;}
+
+/* ─── CHART BOXES ────────────────────────────────────── */
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px;}
+.cg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:20px;}
+.cb{background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);
+  box-shadow:var(--sh-sm);padding:16px;overflow:hidden;}
+.cb-t{font-size:.8rem;font-weight:700;color:var(--navy);margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+.cb-t i{color:var(--gold2);}
+.cb-s{font-size:.68rem;color:var(--muted);margin-bottom:12px;}
+.cw{position:relative;}
+
+/* ─── TABLES ─────────────────────────────────────────── */
+.tw{overflow-x:auto;border-radius:var(--r-md);border:1px solid var(--border);}
+.dt{width:100%;border-collapse:collapse;font-size:.77rem;font-family:Arial,sans-serif;}
+.dt thead tr{background:linear-gradient(135deg,#0d2b45 0%,#1f5490 100%);color:#fff;}
+.dt thead th{padding:11px 13px;text-align:left;font-size:.7rem;font-weight:700;
+  letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;}
+.dt tbody tr{border-bottom:1px solid #eef1f6;transition:background .14s;}
+.dt tbody tr:hover{background:#f7f9fd;}
+.dt tbody tr:last-child{border-bottom:none;}
+.dt tbody td{padding:9px 13px;color:var(--txt2);}
+.rf{background:#fff8f8!important;}.rp{background:#f7fdf9!important;}
+.rg{background:linear-gradient(90deg,#fffbf0,#fff)!important;}
+.rs{background:linear-gradient(90deg,#f8f9fa,#fff)!important;}
+.rb{background:linear-gradient(90deg,#fff4ee,#fff)!important;}
+
+/* grade badges */
+.gb{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:800;}
+.gAp{background:#dcfce7;color:#15803d;}.gA{background:#d1fae5;color:#065f46;}
+.gAm{background:#cffafe;color:#0e7490;}.gB{background:#dbeafe;color:#1d4ed8;}
+.gC{background:#ede9fe;color:#6d28d9;}.gD{background:#fef9c3;color:#854d0e;}
+.gF{background:#fee2e2;color:#991b1b;}.gAb{background:#f1f5f9;color:#64748b;}
+
+/* rank badges */
+.rb-badge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:.76rem;font-weight:800;}
+.rb1{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;box-shadow:0 2px 8px rgba(245,158,11,.4);}
+.rb2{background:linear-gradient(135deg,#94a3b8,#64748b);color:#fff;}
+.rb3{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;}
+.rbn{background:#f1f5f9;color:var(--muted);}
+
+/* ─── PROGRESS BARS ──────────────────────────────────── */
+.pb-track{flex:1;height:7px;background:#e8ecf2;border-radius:20px;overflow:hidden;}
+.pb-fill{height:100%;border-radius:20px;transition:width .9s cubic-bezier(.34,1.56,.64,1);}
+.pb-wrap{display:flex;align-items:center;gap:9px;}
+.pb-pct{font-size:.7rem;font-weight:700;color:var(--muted);min-width:34px;text-align:right;}
+
+/* ─── GAUGE ──────────────────────────────────────────── */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.gauge-ring{position:relative;width:140px;height:140px;}
+.gauge-ring svg{transform:rotate(-90deg);}
+.g-track{fill:none;stroke:#e8ecf2;stroke-width:14;}
+.g-fill{fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.34,1.56,.64,1);}
+.gauge-ctr{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.gauge-pct{font-size:1.7rem;font-weight:800;color:var(--txt);line-height:1;}
+.gauge-lbl{font-size:.62rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+
+/* ─── SUBJECT TABS ───────────────────────────────────── */
+.sub-strip{display:flex;gap:0;border-bottom:2px solid var(--border);overflow-x:auto;margin-bottom:14px;flex-wrap:nowrap;}
+.sub-strip::-webkit-scrollbar{height:3px;}
+.sub-tab{flex-shrink:0;padding:8px 14px;cursor:pointer;font-size:.74rem;font-weight:600;font-family:Arial,sans-serif;
+  border:none;background:transparent;color:var(--muted);border-bottom:2.5px solid transparent;
+  margin-bottom:-2px;transition:all .18s;white-space:nowrap;}
+.sub-tab:hover{color:var(--navy);background:rgba(13,43,69,.03);}
+.sub-tab.active{color:var(--navy);border-bottom-color:var(--navy);background:rgba(13,43,69,.04);}
+
+/* ─── SEARCH ─────────────────────────────────────────── */
+.sw{position:relative;}
+.sw input{padding:7px 11px 7px 32px;border:1.5px solid var(--border);border-radius:var(--r);
+  font-size:.78rem;font-family:Arial,sans-serif;width:200px;transition:all .18s;background:#fafcff;}
+.sw input:focus{border-color:var(--navy3);outline:none;box-shadow:0 0 0 3px rgba(31,84,144,.08);width:240px;}
+.sw .si-ico{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.78rem;pointer-events:none;}
+
+/* ─── STATES ─────────────────────────────────────────── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:52px 24px;gap:11px;color:var(--muted);}
+.empty i{font-size:2.2rem;opacity:.3;}
+.empty p{font-size:.8rem;font-weight:500;}
+.spinner{width:34px;height:34px;border:3.5px solid #e2e8f0;border-top-color:var(--navy3);border-radius:50%;animation:spin .9s linear infinite;}
+.skel{background:linear-gradient(90deg,#f0f4f9 25%,#e8ecf2 50%,#f0f4f9 75%);background-size:400px 100%;animation:shimmer 1.4s infinite;border-radius:var(--r);height:12px;}
+
+/* ─── PODIUM ─────────────────────────────────────────── */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin-bottom:22px;}
+.pod-item{display:flex;flex-direction:column;align-items:center;gap:7px;}
+.pod-av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;}
+.p1 .pod-av{width:62px;height:62px;font-size:1.5rem;background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 4px 16px rgba(245,158,11,.4);}
+.p2 .pod-av{width:50px;height:50px;font-size:1.2rem;background:linear-gradient(135deg,#94a3b8,#64748b);box-shadow:0 4px 12px rgba(100,116,139,.3);}
+.p3 .pod-av{width:50px;height:50px;font-size:1.2rem;background:linear-gradient(135deg,#f97316,#ea580c);box-shadow:0 4px 12px rgba(249,115,22,.35);}
+.pod-name{font-size:.7rem;font-weight:700;color:var(--txt2);text-align:center;max-width:85px;}
+.pod-info{font-size:.66rem;color:var(--muted);}
+.pod-plat{border-radius:var(--r-md) var(--r-md) 0 0;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:#fff;}
+.p1 .pod-plat{background:linear-gradient(135deg,#fbbf24,#d97706);height:52px;width:80px;}
+.p2 .pod-plat{background:linear-gradient(135deg,#94a3b8,#475569);height:38px;width:68px;}
+.p3 .pod-plat{background:linear-gradient(135deg,#f97316,#c2410c);height:28px;width:68px;}
+
+/* ─── GROUP COMPARE CARDS ────────────────────────────── */
+.gc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
+.gc-card{border-radius:var(--r-lg);padding:16px;border:2px solid;text-align:center;transition:transform .2s,box-shadow .2s;}
+.gc-card:hover{transform:translateY(-3px);box-shadow:var(--sh);}
+.gc-s{border-color:#bae6fd;background:linear-gradient(135deg,#f0f9ff,#e0f2fe);}
+.gc-h{border-color:#bbf7d0;background:linear-gradient(135deg,#f0fdf4,#dcfce7);}
+.gc-b{border-color:#fed7aa;background:linear-gradient(135deg,#fff7ed,#ffedd5);}
+.gc-ico{font-size:1.7rem;margin-bottom:7px;}
+.gc-nm{font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px;}
+.gc-s .gc-nm{color:#0369a1;}.gc-h .gc-nm{color:#15803d;}.gc-b .gc-nm{color:#c2410c;}
+.gc-val{font-size:1.3rem;font-weight:800;color:var(--txt);}
+.gc-lbl{font-size:.66rem;color:var(--muted);font-weight:600;}
+.gc-div{margin-top:9px;padding-top:9px;border-top:1px solid rgba(0,0,0,.08);}
+
+/* ─── TOAST ──────────────────────────────────────────── */
+.tc{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:7px;}
+.toast{padding:11px 16px;border-radius:var(--r-md);font-size:.78rem;font-weight:600;color:#fff;
+  box-shadow:var(--sh-lg);display:flex;align-items:center;gap:7px;animation:fadeUp .3s ease both;max-width:310px;}
+.te{background:linear-gradient(135deg,#dc2626,#b91c1c);}
+.ts{background:linear-gradient(135deg,#15803d,#16a34a);}
+.ti{background:linear-gradient(135deg,#1f5490,#0d2b45);}
+
+/* ─── CONTENT SECTIONS ───────────────────────────────── */
+.csec{display:none;}.csec.active{display:block;}
+
+/* ─── COLLAPSE / FULLSCREEN / THREE-DOT MENU ────────── */
+.main{transition:margin-left .3s cubic-bezier(.4,0,.2,1),margin-top .25s ease;}
+body.sb-hidden .sidebar{transform:translateX(-100%);}
+body.sb-hidden .main{margin-left:0;}
+body.fs-mode .topbar{display:none!important;}
+body.fs-mode .sidebar{transform:translateX(-100%);}
+body.fs-mode .main{margin-left:0;margin-top:0;padding:24px 28px;}
+
+.dots-wrap{position:relative;}
+.btn-dots{width:34px;height:34px;border-radius:var(--r);border:1.5px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.06);color:rgba(255,255,255,.85);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;font-size:.9rem;transition:all .18s;}
+.btn-dots:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.5);color:#fff;}
+.dots-menu{position:absolute;top:calc(100% + 8px);right:0;min-width:220px;background:#fff;
+  border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--sh-lg);
+  padding:6px;z-index:500;display:none;animation:scaleIn .16s ease both;}
+.dots-menu.open{display:block;}
+.dots-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:none;
+  background:transparent;border-radius:var(--r);cursor:pointer;font-family:Arial,sans-serif;
+  font-size:.78rem;font-weight:600;color:var(--txt2);text-align:left;transition:background .14s,color .14s;}
+.dots-item i{width:16px;text-align:center;color:var(--navy3);}
+.dots-item:hover{background:#f1f5f9;color:var(--navy);}
+.dots-sep{height:1px;background:var(--border);margin:5px 4px;}
+
+.fs-fab{position:fixed;top:14px;right:16px;z-index:400;display:none;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:rgba(13,43,69,.9);
+  color:#fff;font-family:Arial,sans-serif;font-size:.75rem;font-weight:700;cursor:pointer;
+  box-shadow:var(--sh);backdrop-filter:blur(6px);transition:all .18s;}
+.fs-fab:hover{background:var(--navy);transform:translateY(-1px);}
+body.fs-mode .fs-fab{display:inline-flex;}
+
+/* ─── PRINT ──────────────────────────────────────────── */
+@media print{
+  html,body{display:block!important;height:auto!important;overflow:visible!important;background:#fff!important;margin:0!important;padding:0!important;}
+  .topbar,.sidebar,.fc,.fs-fab,.no-print,.pg-hd .flex-c{display:none!important;}
+  .main{margin-left:0!important;margin-top:0!important;padding:8mm!important;width:100%!important;display:block!important;}
+  .sc,.cb,.kpi-card{box-shadow:none!important;break-inside:avoid;}
+}
+
+/* ─── RESPONSIVE ─────────────────────────────────────── */
+@media(max-width:1100px){.cg2{grid-template-columns:1fr;}.cg3{grid-template-columns:1fr 1fr;}.gc-cards{grid-template-columns:1fr;}}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;padding:14px;}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .cg3{grid-template-columns:1fr;}
+  .topbar{padding:0 12px;}
+}
+
+/* misc */
+.flex-b{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.flex-c{display:flex;align-items:center;gap:8px;}
+.mb16{margin-bottom:16px;}.mb20{margin-bottom:20px;}
+.text-g{color:var(--green);font-weight:700;}.text-r{color:var(--red);font-weight:700;}
+.text-m{color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- ══════ TOPBAR ══════════════════════════════════════════ -->
+<nav class="topbar">
+  <div class="tb-brand">
+    <button class="btn-tb btn-sm" id="ham" onclick="toggleSB()" style="display:none;padding:6px 10px;"><i class="fas fa-bars"></i></button>
+    <div class="tb-logo">
+      <img src="https://www.muamc.edu.bd/wp-content/uploads/2025/01/logo-muam-scaled.jpeg" alt="College Logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
+      <i class="fas fa-university" style="display:none;color:var(--navy);font-size:1.2rem;"></i>
+    </div>
+    <div class="tb-title">
+      <h1 id="college-name-hd">Moinuddin Adarsha Mohila College, Sylhet</h1>
+      <p>Result Analytics &amp; Presentation Dashboard</p>
+    </div>
+  </div>
+  <div class="tb-right">
+    <div class="tb-badge"><span class="tb-dot off" id="sdot"></span><span id="stxt">No Data Loaded</span></div>
+    <button class="btn-tb btn-sm" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+    <button class="btn-tb btn-sm" id="btn-tb-pdf" onclick="downloadPresentationPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+    <button class="btn-tb" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    <div class="dots-wrap">
+      <button class="btn-dots" id="dots-btn" onclick="toggleDotsMenu(event)" title="View &amp; Menu Options">
+        <i class="fas fa-ellipsis-v"></i>
+      </button>
+      <div class="dots-menu" id="dots-menu">
+        <button class="dots-item" onclick="toggleMenuBar()">
+          <i class="fas fa-bars"></i> <span id="menu-toggle-lbl">Hide Menu Bar</span>
+        </button>
+        <button class="dots-item" onclick="toggleFullScreen()">
+          <i class="fas fa-expand"></i> <span>Full Screen (Main Body)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<button class="fs-fab" id="fs-fab" onclick="toggleFullScreen()" title="Exit Full Screen (Esc)">
+  <i class="fas fa-compress"></i> Exit Full Screen
+</button>
+
+<!-- ══════ SIDEBAR ═════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-label">Analytics</div>
+  <a class="nt active" onclick="goSec('overview')"    href="#"><i class="fas fa-chart-pie ni"></i> Overview</a>
+  <a class="nt"        onclick="goSec('grades')"      href="#"><i class="fas fa-chart-bar ni"></i> Grade Distribution</a>
+  <a class="nt"        onclick="goSec('subjects')"    href="#"><i class="fas fa-book-open ni"></i> Subject Analysis</a>
+  <a class="nt"        onclick="goSec('failures')"    href="#"><i class="fas fa-user-times ni"></i> Failed Students</a>
+  <a class="nt"        onclick="goSec('leaders')"     href="#"><i class="fas fa-trophy ni"></i> Leaderboard</a>
+  <a class="nt"        onclick="goSec('compare')"     href="#"><i class="fas fa-layer-group ni"></i> Group Comparison</a>
+  <div class="sb-div"></div>
+  <div class="sb-label">System</div>
+  <a class="nt" href="/result_analytics.html"><i class="fas fa-table ni"></i> Tabulation Sheet</a>
+  <a class="nt" href="/analytics"><i class="fas fa-cogs ni"></i> Admin Analytics</a>
+  <a class="nt" href="/"><i class="fas fa-home ni"></i> Dashboard</a>
+</aside>
+
+<!-- ══════ MAIN ════════════════════════════════════════════ -->
+<main class="main" id="main">
+
+  <!-- Page Header -->
+  <div class="pg-hd fu">
+    <div class="pg-hd-l">
+      <h2><i class="fas fa-chart-line"></i> Result Analytics Presentation</h2>
+      <p id="pg-sub">Select filters below — results for all groups (Science, Humanities, Business) will load together.</p>
+    </div>
+    <div class="flex-c">
+      <button class="btn btn-outline btn-sm" id="btn-rst" onclick="resetAll()" style="display:none;"><i class="fas fa-redo"></i> Reset</button>
+      <button class="btn btn-gold  btn-sm" id="btn-exp" onclick="window.print()" style="display:none;"><i class="fas fa-print"></i> Print</button>
+      <button class="btn btn-primary btn-sm" id="btn-pdf-pres" onclick="downloadPresentationPDF()"><i class="fas fa-file-pdf"></i> Download PDF</button>
+    </div>
+  </div>
+
+  <!-- Filter Card — NO Group dropdown (we load all groups) -->
+  <div class="fc">
+    <div class="fc-hd"><i class="fas fa-filter" style="color:var(--gold2);"></i><h3>Filter Options</h3></div>
+    <div class="fc-grid">
+      <div class="fg">
+        <label><i class="fas fa-graduation-cap"></i> Class</label>
+        <select id="f-cls" onchange="onClsChange()">
+          <option value="">— Select —</option>
+          <option value="Class-XI">Class XI</option>
+          <option value="Class-XII">Class XII</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label><i class="fas fa-calendar-alt"></i> Session</label>
+        <select id="f-ses" disabled><option>— Select class first —</option></select>
+      </div>
+      <div class="fg">
+        <label><i class="fas fa-file-alt"></i> Exam Type</label>
+        <select id="f-exam" disabled><option>— Select session first —</option></select>
+      </div>
+      <div class="fg" style="align-self:end;">
+        <button class="btn btn-primary" id="btn-load" onclick="loadAll()" disabled>
+          <i class="fas fa-rocket"></i> Load All Groups
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading banner -->
+  <div id="load-banner" style="display:none;" class="sc">
+    <div class="sc-body" style="display:flex;align-items:center;gap:14px;padding:24px;">
+      <div class="spinner"></div>
+      <div>
+        <div style="font-weight:700;color:var(--navy);font-size:.9rem;">Loading all groups…</div>
+        <div id="load-prog" style="font-size:.74rem;color:var(--muted);margin-top:3px;">Fetching subjects &amp; marks…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ SECTION: OVERVIEW ════════════════════════════════ -->
+  <div class="csec active" id="sec-overview">
+    <div class="empty" id="ov-empty">
+      <i class="fas fa-chart-pie"></i>
+      <p>Load analytics to see the full presentation</p>
+      <span style="font-size:.7rem;color:#94a3b8;">Select class, session and exam type above</span>
+    </div>
+    <div id="ov-data" style="display:none;">
+      <!-- Group tabs -->
+      <div class="flex-b mb16">
+        <div class="gp-tabs" id="ov-tabs"></div>
+        <span style="font-size:.7rem;color:var(--muted);" id="ov-count-lbl"></span>
+      </div>
+      <!-- KPI grid -->
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <!-- Gauge + subject pass rate -->
+      <div class="cg2">
+        <div class="cb fu d1">
+          <div class="cb-t"><i class="fas fa-tachometer-alt"></i> Overall Pass Rate</div>
+          <div class="cb-s">Pass percentage for selected group</div>
+          <div class="gauge-wrap">
+            <div class="gauge-ring">
+              <svg viewBox="0 0 140 140" width="140" height="140">
+                <circle class="g-track" cx="70" cy="70" r="58"/>
+                <circle class="g-fill" id="g-circle" cx="70" cy="70" r="58" stroke="#22c55e"
+                        stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+              </svg>
+              <div class="gauge-ctr">
+                <div class="gauge-pct" id="g-pct">0%</div>
+                <div class="gauge-lbl">Pass Rate</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cb fu d2">
+          <div class="cb-t"><i class="fas fa-chart-bar"></i> Subject Pass Rates</div>
+          <div class="cb-s">Percentage who passed each subject</div>
+          <div id="sub-bars" style="max-height:220px;overflow-y:auto;padding-right:4px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ SECTION: GRADE DISTRIBUTION ══════════════════════ -->
+  <div class="csec" id="sec-grades">
+    <div class="cg2 mb20">
+      <div class="cb si d1">
+        <div class="cb-t"><i class="fas fa-chart-bar"></i> Grade Distribution (Bar)</div>
+        <div class="cb-s">Number of students per grade</div>
+        <div class="cw" style="height:260px;"><canvas id="ch-gbar"></canvas></div>
+      </div>
+      <div class="cb si d2">
+        <div class="cb-t"><i class="fas fa-chart-pie"></i> Grade Share (Doughnut)</div>
+        <div class="cb-s">Proportional breakdown of all grades</div>
+        <div class="cw" style="height:260px;"><canvas id="ch-gpie"></canvas></div>
+      </div>
+    </div>
+    <div class="sc fu d3">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-p"><i class="fas fa-table"></i></div>
+          <div><h3>Grade Distribution Summary</h3><p>Count and percentage per grade</p></div></div>
+        <div class="gp-tabs" id="gr-tabs"></div>
+      </div>
+      <div class="sc-body"><div class="tw"><table class="dt" id="grade-tbl">
+        <thead><tr><th>Grade</th><th>GPA</th><th>Range</th><th>Count</th><th>%</th><th>Visual</th></tr></thead>
+        <tbody id="grade-tbody"></tbody>
+      </table></div></div>
+    </div>
+  </div>
+
+  <!-- ════ SECTION: SUBJECT ANALYSIS ══════════════════════════ -->
+  <div class="csec" id="sec-subjects">
+    <div class="sc mb20">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-n"><i class="fas fa-users"></i></div>
+          <div><h3>Select Group</h3><p>Subject analysis shown per group</p></div></div>
+        <div class="gp-tabs" id="sa-tabs"></div>
+      </div>
+    </div>
+    <div class="cg2 mb20">
+      <div class="cb si d1">
+        <div class="cb-t"><i class="fas fa-chart-bar"></i> Failures per Subject</div>
+        <div class="cb-s">Students who failed each subject</div>
+        <div class="cw" style="height:300px;"><canvas id="ch-sfail"></canvas></div>
+      </div>
+      <div class="cb si d2">
+        <div class="cb-t"><i class="fas fa-chart-pie"></i> Failure Share by Subject</div>
+        <div class="cb-s">Which subjects contribute most to failures</div>
+        <div class="cw" style="height:300px;"><canvas id="ch-spie"></canvas></div>
+      </div>
+    </div>
+    <div class="sc fu d3">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-c"><i class="fas fa-book-open"></i></div>
+          <div><h3>Subject Performance Table</h3><p>Pass / Fail / Absent counts per subject</p></div></div>
+      </div>
+      <div class="sc-body"><div class="tw"><table class="dt">
+        <thead><tr><th>#</th><th>Subject</th><th>Appeared</th><th>Passed</th><th>Failed</th><th>Absent</th><th>Pass %</th><th>Fail %</th><th>Rate</th></tr></thead>
+        <tbody id="sa-tbody"></tbody>
+      </table></div></div>
+    </div>
+  </div>
+
+  <!-- ════ SECTION: FAILED STUDENTS ═══════════════════════════ -->
+  <div class="csec" id="sec-failures">
+    <div class="sc fu d1">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-r"><i class="fas fa-user-times"></i></div>
+          <div><h3>Failed Students — by Subject</h3><p>Select group then subject tab</p></div></div>
+        <div class="flex-c" style="gap:8px;">
+          <div class="gp-tabs" id="fl-gtabs"></div>
+          <div class="sw"><i class="fas fa-search si-ico"></i><input type="text" id="fl-search" placeholder="Search student…" oninput="filterFail()"></div>
+        </div>
+      </div>
+      <div class="sc-body">
+        <div class="sub-strip" id="fl-stabs"></div>
+        <div id="fl-table"></div>
+      </div>
+    </div>
+
+    <div class="sc fu d2">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-r"><i class="fas fa-list-ul"></i></div>
+          <div><h3>All Failed Students (Any Subject)</h3><p>Students with at least one failure</p></div></div>
+        <div class="flex-c" style="gap:8px;">
+          <div class="gp-tabs" id="af-gtabs"></div>
+          <div class="sw"><i class="fas fa-search si-ico"></i><input type="text" id="af-search" placeholder="Search…" oninput="filterAllFail()"></div>
+        </div>
+      </div>
+      <div class="sc-body"><div class="tw"><table class="dt">
+        <thead><tr><th>Roll</th><th>Name</th><th>Group</th><th>Subjects Failed</th><th>Count</th></tr></thead>
+        <tbody id="af-tbody"></tbody>
+      </table></div></div>
+    </div>
+  </div>
+
+  <!-- ════ SECTION: LEADERBOARD ════════════════════════════════ -->
+  <div class="csec" id="sec-leaders">
+    <div class="sc fu d1">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-o"><i class="fas fa-trophy"></i></div>
+          <div><h3>Top Performers — Leaderboard</h3><p>Ranked by total marks (all subjects combined)</p></div></div>
+        <div class="gp-tabs" id="lb-tabs"></div>
+      </div>
+      <div class="sc-body">
+        <div class="podium" id="podium"></div>
+        <div class="tw"><table class="dt">
+          <thead><tr><th>Rank</th><th>Roll</th><th>Name</th><th>Group</th><th>Total Marks</th><th>Grade</th><th>GPA</th></tr></thead>
+          <tbody id="lb-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ SECTION: GROUP COMPARISON ══════════════════════════ -->
+  <div class="csec" id="sec-compare">
+    <div class="cg2 mb20">
+      <div class="cb si d1">
+        <div class="cb-t"><i class="fas fa-chart-bar"></i> Pass Rate by Group</div>
+        <div class="cb-s">Comparative pass % — real data for all three groups</div>
+        <div class="cw" style="height:260px;"><canvas id="ch-cbar"></canvas></div>
+      </div>
+      <div class="cb si d2">
+        <div class="cb-t"><i class="fas fa-chart-pie"></i> Student Distribution</div>
+        <div class="cb-s">Share of appeared students per group</div>
+        <div class="cw" style="height:260px;"><canvas id="ch-cdist"></canvas></div>
+      </div>
+    </div>
+    <div class="gc-cards" id="gc-cards"></div>
+    <div class="sc fu d3">
+      <div class="sc-hd">
+        <div class="sc-hd-l"><div class="sc-ico ico-n"><i class="fas fa-layer-group"></i></div>
+          <div><h3>Group-wise Statistics</h3><p>Detailed comparison of all three academic groups</p></div></div>
+      </div>
+      <div class="sc-body"><div class="tw"><table class="dt">
+        <thead><tr><th>Group</th><th>Subjects</th><th>Appeared</th><th>Passed</th><th>Failed</th><th>Absent</th><th>Pass %</th><th>Avg GPA</th></tr></thead>
+        <tbody id="cmp-tbody"></tbody>
+      </table></div></div>
+    </div>
+  </div>
+
+</main>
+
+<div class="tc" id="tc"></div>
+<div id="sb-ov" onclick="closeSB()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:190;"></div>
+
+<!-- ════════════ JAVASCRIPT ═══════════════════════════════ -->
+<script>
+/* ════ CONFIG ════════════════════════════════════════════ */
+const API  = window.API_BASE || '';
+const GRPS = ['Science','Humanities','Business'];
+const GRP_ICON = {
+  Science:    '<i class="fas fa-flask"></i>',
+  Humanities: '<i class="fas fa-book"></i>',
+  Business:   '<i class="fas fa-briefcase"></i>'
+};
+const GRP_CLS  = { Science:'sci', Humanities:'hum', Business:'bus' };
+
+const GRADE_CFG = [
+  {k:'A+',l:'A+',gpa:5.0,range:'80–100',col:'#15803d',bg:'#dcfce7'},
+  {k:'A', l:'A', gpa:4.0,range:'70–79', col:'#0e7490',bg:'#cffafe'},
+  {k:'A-',l:'A-',gpa:3.5,range:'60–69', col:'#1d4ed8',bg:'#dbeafe'},
+  {k:'B', l:'B', gpa:3.0,range:'50–59', col:'#6d28d9',bg:'#ede9fe'},
+  {k:'C', l:'C', gpa:2.0,range:'40–49', col:'#b45309',bg:'#fef3c7'},
+  {k:'D', l:'D', gpa:1.0,range:'33–39', col:'#9a3412',bg:'#fed7aa'},
+  {k:'F', l:'F', gpa:0.0,range:'< 33',  col:'#991b1b',bg:'#fee2e2'},
+];
+const GRADE_COL = Object.fromEntries(GRADE_CFG.map(g=>[g.k,g.col]));
+const GRADE_BG  = Object.fromEntries(GRADE_CFG.map(g=>[g.k,g.bg]));
+
+/* ════ GLOBAL STATE ══════════════════════════════════════ */
+let rawGroupData = {}; // { Science: {subjects, students, marks_map}, Humanities:..., Business:... }
+let aggCache     = {}; // { Science: computedAgg, ... }
+let globalStats  = null;
+let activeGroup  = 'All';
+let activeFailGrp= 'Science';
+let activeFailTab= null;
+let activeAfGrp  = 'All';
+let activeLbGrp  = 'All';
+let activeSaGrp  = 'Science';
+let activeGrGrp  = 'All';
+const CH = {};
+
+/* ════ INIT ══════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', async()=>{
+  await Promise.all([loadSettings(), loadGlobalStats()]);
+  setupResponsive();
+});
+
+async function loadSettings(){
+  try{const r=await af('/api/settings'); if(r.ok&&r.data?.collegeName) document.getElementById('college-name-hd').textContent=r.data.collegeName;}catch(e){}
+}
+async function loadGlobalStats(){
+  try{const r=await af('/api/stats'); if(r.ok) globalStats=r.data;}catch(e){}
+}
+
+/* ════ CASCADE FILTERS (class → session+exam for ALL groups) ═ */
+async function onClsChange(){
+  const cls=document.getElementById('f-cls').value;
+  const sesEl=document.getElementById('f-ses');
+  const exEl =document.getElementById('f-exam');
+  sesEl.disabled=true; sesEl.innerHTML='<option>Loading…</option>';
+  exEl.disabled=true;  exEl.innerHTML='<option>— Select session —</option>';
+  document.getElementById('btn-load').disabled=true;
+  if(!cls){sesEl.innerHTML='<option>— Select class first —</option>';return;}
+
+  try{
+    const results = await Promise.allSettled(
+      GRPS.map(g=>af(`/api/group-results/filters?cls=${e(cls)}&group=${e(g)}`))
+    );
+    const sessSet = new Set(), examSet = new Set();
+    results.forEach(res=>{
+      if(res.status==='fulfilled'&&res.value.ok){
+        (res.value.sessions||[]).forEach(s=>sessSet.add(s));
+        (res.value.exam_types||[]).forEach(x=>examSet.add(x));
+      }
+    });
+    const sessions  = [...sessSet].sort().reverse();
+    const examTypes = [...examSet];
+
+    if(sessions.length===0){
+      sesEl.innerHTML='<option>— No sessions found —</option>';
+      toast('No sessions found for this class.','error'); return;
+    }
+    sesEl.innerHTML='<option value="">— Select Session —</option>'+
+      sessions.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    sesEl.disabled=false;
+
+    sesEl.onchange=()=>{
+      const ses=sesEl.value;
+      exEl.innerHTML='<option value="">— Select Exam —</option>'+
+        (ses?examTypes.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(''):'');
+      exEl.disabled=!ses;
+      exEl.onchange=()=>{
+        document.getElementById('btn-load').disabled=!(sesEl.value&&exEl.value);
+      };
+    };
+  }catch(err){
+    sesEl.innerHTML='<option>— Error —</option>';
+    toast('Could not load filters: '+err.message,'error');
+  }
+}
+
+/* ════ MAIN LOAD (3 fast calls via /api/group-results) ═══ */
+async function loadAll(){
+  const cls = document.getElementById('f-cls').value;
+  const ses = document.getElementById('f-ses').value;
+  const exam= document.getElementById('f-exam').value;
+  if(!cls||!ses||!exam){toast('Please fill all filters.','error');return;}
+
+  document.getElementById('btn-load').disabled=true;
+  document.getElementById('btn-load').innerHTML='<i class="fas fa-spinner fa-spin"></i> Loading…';
+  document.getElementById('load-banner').style.display='';
+  document.getElementById('ov-empty').style.display='none';
+  document.getElementById('ov-data').style.display='none';
+  rawGroupData={}; aggCache={};
+
+  let done=0;
+  document.getElementById('load-prog').textContent=`Fetching Science, Humanities & Business (0/3)…`;
+
+  await Promise.all(GRPS.map(async grp=>{
+    try{
+      const r=await af(`/api/group-results?cls=${e(cls)}&group=${e(grp)}&session=${e(ses)}&exam_type=${e(exam)}`);
+      if(r.ok && r.students && r.students.length>0){
+        // Only treat group as having exam data if at least one student has marks entered
+        const hasAnyMarks = Object.keys(r.marks_map||{}).length > 0;
+        if(hasAnyMarks){
+          rawGroupData[grp]=r;
+          aggCache[grp]=computeGroupAgg(grp, r);
+        }
+      }
+    }catch(err){
+      console.warn('Failed loading group', grp, err);
+    }finally{
+      done++;
+      document.getElementById('load-prog').textContent=`Loaded ${grp} (${done}/3)…`;
+    }
+  }));
+
+  document.getElementById('load-banner').style.display='none';
+  document.getElementById('btn-load').disabled=false;
+  document.getElementById('btn-load').innerHTML='<i class="fas fa-rocket"></i> Load All Groups';
+
+  const availGrps=GRPS.filter(g=>!!aggCache[g] && aggCache[g].appeared > 0);
+  if(availGrps.length===0){
+    toast('No marks/results found for the selected class, session, and exam.','error');
+    document.getElementById('ov-empty').style.display='flex';
+    return;
+  }
+
+  document.getElementById('sdot').classList.remove('off');
+  document.getElementById('stxt').textContent=`${cls} · ${ses} · ${exam}`;
+  document.getElementById('pg-sub').textContent=`${cls} | Session: ${ses} | Exam: ${exam} | Groups: ${availGrps.join(', ')}`;
+  document.getElementById('btn-rst').style.display='';
+  document.getElementById('btn-exp').style.display='';
+
+  activeGroup    = availGrps.length===1 ? availGrps[0] : 'All';
+  activeGrGrp    = activeGroup;
+  activeLbGrp    = activeGroup;
+  activeAfGrp    = activeGroup;
+  activeFailGrp  = availGrps[0];
+  activeSaGrp    = availGrps[0];
+
+  renderAll(availGrps);
+  toast(`Loaded ${availGrps.join(', ')} successfully!`, 'success');
+}
+
+function e(s){return encodeURIComponent(s);}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ════ SUBJECT GRADING HELPERS (matches app.py 100%) ═════ */
+function gradeLetter(total){
+  if(total>=80) return 'A+';
+  if(total>=70) return 'A';
+  if(total>=60) return 'A-';
+  if(total>=50) return 'B';
+  if(total>=40) return 'C';
+  if(total>=33) return 'D';
+  return 'F';
+}
+function subjectPassed(cq, mcq, prac, hasPrac, cqMax, mcqMax){
+  if(mcqMax===0) return cq>=33;
+  if(hasPrac)    return cq>=17 && mcq>=8 && prac>=8;
+  return cq>=23 && mcq>=10;
+}
+
+/* ════ COMPUTE GROUP AGGREGATES (Student-level + Subject-level) ═ */
+function computeGroupAgg(grp, data){
+  const subjects = data.subjects || [];
+  const students = data.students || [];
+  const marksMap = data.marks_map || {};
+
+  const gradeCounts = {'A+':0,'A':0,'A-':0,'B':0,'C':0,'D':0,'F':0};
+  const subjectStats = {};
+  subjects.forEach(sub=>{
+    subjectStats[sub.code] = {
+      code: sub.code, name: sub.name,
+      appeared: 0, passed: 0, failed: 0, absent: 0,
+      failedRows: []
+    };
+  });
+
+  const appearedStudents = [];
+  const failedStudentsList = [];
+  let passedCount = 0, failedCount = 0, absentStudents = 0;
+  let gpaSum = 0;
+
+  students.forEach(stu=>{
+    const stuMarks = marksMap[stu.id] || {};
+    // Check if student appeared in at least one subject in this exam
+    const hasAnyNonAbsentMark = Object.values(stuMarks).some(m =>
+      m && !m.absent && (m.cq !== null && m.cq !== undefined || m.mcq !== null && m.mcq !== undefined)
+    );
+
+    if(!hasAnyNonAbsentMark){
+      absentStudents++;
+      return;
+    }
+
+    // Student appeared in exam — use backend-computed overall HSC GPA & Grade
+    const ovGrade = stu.grade || 'F';
+    const ovGpa   = typeof stu.gpa === 'number' ? stu.gpa : 0.0;
+    const ovTotal = typeof stu.total_mark === 'number' ? stu.total_mark : 0;
+
+    gradeCounts[ovGrade] = (gradeCounts[ovGrade] || 0) + 1;
+    gpaSum += ovGpa;
+
+    const isPass = (ovGrade !== 'F' && ovGpa > 0);
+    if(isPass) passedCount++; else failedCount++;
+
+    const failedSubNames = [];
+    const optCodes = (stu.optional_subjects || '').split('/').map(c=>c.trim()).filter(Boolean);
+
+    // Process each subject for this appeared student
+    subjects.forEach(sub=>{
+      const m = stuMarks[sub.code];
+
+      // Determine if this subject is applicable to this student
+      if(grp === 'Humanities'){
+        const app = stu.humanities_applicable?.[sub.code];
+        if(app === false) return;
+        if(app !== true && !m) return; // unassigned & no mark
+      } else if(sub.optional){
+        if(optCodes.length > 0 && !optCodes.includes(sub.code)) return;
+        if(optCodes.length === 0 && !m) return;
+      }
+
+      const ss = subjectStats[sub.code];
+      const isAbsent = !m || m.absent || ((m.cq === null || m.cq === undefined || m.cq === '') && (m.mcq === null || m.mcq === undefined || m.mcq === ''));
+      if(isAbsent){
+        ss.absent++;
+        return;
+      }
+
+      const cqMax  = sub.cqMax  ?? 70;
+      const mcqMax = sub.mcqMax ?? 30;
+      const hasPrac= !!sub.hasPrac;
+      const cq   = Math.min(parseInt(m.cq   || 0, 10), cqMax);
+      const mcq  = Math.min(parseInt(m.mcq  || 0, 10), mcqMax);
+      const prac = hasPrac ? Math.min(parseInt(m.prac || 0, 10), 25) : 0;
+      const tot  = cq + mcq + prac;
+
+      const subOk = subjectPassed(cq, mcq, prac, hasPrac, cqMax, mcqMax);
+      const lg    = subOk ? gradeLetter(tot) : 'F';
+
+      ss.appeared++;
+      if(lg === 'F'){
+        ss.failed++;
+        ss.failedRows.push({
+          roll: stu.roll, name: stu.name,
+          cq, mcq: mcqMax > 0 ? mcq : null, prac: hasPrac ? prac : null,
+          total: tot
+        });
+        failedSubNames.push(sub.name);
+      } else {
+        ss.passed++;
+      }
+    });
+
+    const stuObj = {
+      id: stu.id, roll: stu.roll, name: stu.name, group: grp,
+      totalMarks: ovTotal, gpa: ovGpa, grade: ovGrade,
+      failedSubs: failedSubNames, failCount: failedSubNames.length
+    };
+    appearedStudents.push(stuObj);
+    if(!isPass || failedSubNames.length > 0){
+      failedStudentsList.push(stuObj);
+    }
+  });
+
+  const appeared = appearedStudents.length;
+  const passRate = appeared > 0 ? Math.round((passedCount / appeared) * 100) : 0;
+  const avgGPA   = appeared > 0 ? (gpaSum / appeared).toFixed(2) : '0.00';
+
+  const rankedStudents = [...appearedStudents].sort((a,b)=>{
+    if(b.gpa !== a.gpa) return b.gpa - a.gpa;
+    return b.totalMarks - a.totalMarks;
+  });
+
+  return {
+    group: grp,
+    totalStudents: students.length,
+    appeared,
+    passed: passedCount,
+    failed: failedCount,
+    absent: absentStudents,
+    passRate,
+    avgGPA,
+    gradeCounts,
+    subjectStats,
+    rankedStudents,
+    failedStudentsList
+  };
+}
+
+function aggGroup(grp){
+  return aggCache[grp] || {
+    group: grp, totalStudents:0, appeared:0, passed:0, failed:0, absent:0,
+    passRate:0, avgGPA:'0.00',
+    gradeCounts:{'A+':0,'A':0,'A-':0,'B':0,'C':0,'D':0,'F':0},
+    subjectStats:{}, rankedStudents:[], failedStudentsList:[]
+  };
+}
+
+function aggAll(grps){
+  const gradeCounts={'A+':0,'A':0,'A-':0,'B':0,'C':0,'D':0,'F':0};
+  let totalStudents=0, appeared=0, passed=0, failed=0, absent=0, gpaWeighted=0;
+  let rankedStudents=[], failedStudentsList=[];
+
+  grps.forEach(g=>{
+    const a=aggGroup(g);
+    totalStudents += a.totalStudents;
+    appeared      += a.appeared;
+    passed        += a.passed;
+    failed        += a.failed;
+    absent        += a.absent;
+    gpaWeighted   += parseFloat(a.avgGPA) * a.appeared;
+    Object.entries(a.gradeCounts).forEach(([k,v])=>gradeCounts[k]=(gradeCounts[k]||0)+v);
+    rankedStudents     = rankedStudents.concat(a.rankedStudents);
+    failedStudentsList = failedStudentsList.concat(a.failedStudentsList);
+  });
+
+  const passRate = appeared>0 ? Math.round((passed/appeared)*100) : 0;
+  const avgGPA   = appeared>0 ? (gpaWeighted/appeared).toFixed(2) : '0.00';
+  rankedStudents.sort((a,b)=> b.gpa!==a.gpa ? b.gpa-a.gpa : b.totalMarks-a.totalMarks);
+
+  return {totalStudents, appeared, passed, failed, absent, passRate, avgGPA, gradeCounts, rankedStudents, failedStudentsList};
+}
+
+/* ════ RENDER ALL ════════════════════════════════════════ */
+function renderAll(availGrps){
+  renderOverview(availGrps);
+  renderGradeSection(availGrps);
+  renderSubjectSection(availGrps);
+  renderFailureSection(availGrps);
+  renderLeaderboard(availGrps);
+  renderComparison(availGrps);
+  document.getElementById('ov-data').style.display='';
+}
+
+/* ═══ GROUP PILL TABS BUILDER ════════════════════════════ */
+function buildGroupTabs(containerId, availGrps, current, onChange, showAll=true){
+  const c=document.getElementById(containerId);
+  if(!c) return;
+  c.innerHTML='';
+  const addTab=(grp, cls, labelHtml)=>{
+    const sp=document.createElement('span');
+    sp.className=`gp-tab ${cls}${current===grp?' active':''}`;
+    sp.innerHTML=labelHtml;
+    sp.addEventListener('click',()=>onChange(grp,sp,containerId));
+    c.appendChild(sp);
+  };
+  if(showAll&&availGrps.length>1){
+    const tot = availGrps.reduce((s,g)=>s+aggGroup(g).appeared,0);
+    addTab('All','all',`<i class="fas fa-globe"></i> All <span class="cnt">(${tot})</span>`);
+  }
+  availGrps.forEach(g=>{
+    const a=aggGroup(g);
+    addTab(g,GRP_CLS[g],`${GRP_ICON[g]} ${g} <span class="cnt">(${a.appeared})</span>`);
+  });
+}
+
+/* ════ OVERVIEW ══════════════════════════════════════════ */
+function renderOverview(availGrps){
+  buildGroupTabs('ov-tabs',availGrps,activeGroup,(g,el,cid)=>{
+    document.querySelectorAll(`#${cid} .gp-tab`).forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    activeGroup=g;
+    updateOverviewForGroup(g,availGrps);
+  },true);
+  updateOverviewForGroup(activeGroup,availGrps);
+}
+
+function updateOverviewForGroup(grp,availGrps){
+  const agg = grp==='All' ? aggAll(availGrps) : aggGroup(grp);
+  document.getElementById('ov-count-lbl').textContent=`${agg.appeared} appeared · ${agg.totalStudents} enrolled`;
+
+  const topStu=agg.rankedStudents[0];
+  const aplusC=(agg.gradeCounts['A+']||0);
+
+  const kpis=[
+    {ico:'fas fa-users',cls:'kn',val:agg.appeared,lbl:'Appeared Students',sub:`of ${agg.totalStudents} enrolled`},
+    {ico:'fas fa-check-circle',cls:'kg',val:agg.passed,lbl:'Passed Students',sub:`<span class="badge bg">${agg.passRate}% Pass Rate</span>`},
+    {ico:'fas fa-times-circle',cls:'kr',val:agg.failed,lbl:'Failed Students',sub:`<span class="badge br">${agg.appeared>0?Math.round(agg.failed/agg.appeared*100):0}% Fail Rate</span>`},
+    {ico:'fas fa-star',cls:'ko',val:aplusC,lbl:'GPA 5.0 (A+)',sub:'Overall A+ achievers'},
+    {ico:'fas fa-chart-line',cls:'kp',val:agg.avgGPA,lbl:'Average GPA',sub:'Student-level mean'},
+    {ico:'fas fa-trophy',cls:'kc',val:topStu?esc(topStu.name.split(' ')[0]):'—',lbl:'Top Scorer',sub:topStu?`Roll ${esc(topStu.roll)} · GPA ${topStu.gpa.toFixed(2)} (${topStu.totalMarks})`:'No data'},
+  ];
+  document.getElementById('kpi-grid').innerHTML=kpis.map((k,i)=>`
+    <div class="kpi-card ${k.cls} fu d${Math.min(i+1,6)}">
+      <div class="kpi-ico"><i class="${k.ico}"></i></div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+  animateGauge(agg.passRate);
+
+  // Subject pass rate bars
+  const mergedSubs = {};
+  (grp==='All'?availGrps:[grp]).forEach(g=>{
+    Object.values(aggGroup(g).subjectStats).forEach(s=>{
+      if(s.appeared===0 && s.absent===0) return;
+      if(!mergedSubs[s.name]) mergedSubs[s.name]={name:s.name,appeared:0,passed:0,failed:0};
+      mergedSubs[s.name].appeared += s.appeared;
+      mergedSubs[s.name].passed   += s.passed;
+      mergedSubs[s.name].failed   += s.failed;
+    });
+  });
+
+  const sortedStats=Object.values(mergedSubs)
+    .filter(s=>s.appeared>0)
+    .sort((a,b)=>(b.passed/b.appeared)-(a.passed/a.appeared));
+
+  document.getElementById('sub-bars').innerHTML=sortedStats.map(s=>{
+    const pct=Math.round(s.passed/s.appeared*100);
+    const col=pct>=70?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+    const barCol=pct>=70?'#22c55e':pct>=50?'#f59e0b':'#ef4444';
+    const nm=s.name.length>26?s.name.substring(0,26)+'…':s.name;
+    return `<div style="margin-bottom:9px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
+        <span style="font-size:.7rem;font-weight:600;color:var(--txt2);flex:1;">${esc(nm)}</span>
+        <span style="font-size:.7rem;font-weight:700;color:${col};">${pct}% (${s.passed}/${s.appeared})</span>
+      </div>
+      <div class="pb-track">
+        <div class="pb-fill" style="width:0%;background:${barCol};" data-t="${pct}"></div>
+      </div>
+    </div>`;
+  }).join('');
+  setTimeout(()=>document.querySelectorAll('#sub-bars .pb-fill').forEach(el=>el.style.width=el.dataset.t+'%'),100);
+}
+
+function animateGauge(pct){
+  const c=document.getElementById('g-circle');
+  const r=58,circ=2*Math.PI*r;
+  c.style.strokeDashoffset=circ;
+  setTimeout(()=>{
+    c.style.strokeDashoffset=circ-(pct/100)*circ;
+    c.style.stroke=pct>=70?'#22c55e':pct>=50?'#f59e0b':'#ef4444';
+  },150);
+  document.getElementById('g-pct').textContent=pct+'%';
+}
+
+/* ════ GRADE DISTRIBUTION SECTION ═══════════════════════ */
+function renderGradeSection(availGrps){
+  buildGroupTabs('gr-tabs',availGrps,activeGrGrp,(g,el,cid)=>{
+    document.querySelectorAll(`#${cid} .gp-tab`).forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    activeGrGrp=g;
+    updateGradeCharts(g,availGrps);
+  },true);
+  updateGradeCharts(activeGrGrp,availGrps);
+}
+
+function updateGradeCharts(grp,availGrps){
+  const agg=grp==='All'?aggAll(availGrps):aggGroup(grp);
+  const gc=agg.gradeCounts;
+  const labels=['A+','A','A-','B','C','D','F'];
+  const vals=labels.map(l=>gc[l]||0);
+  const cols=labels.map(l=>GRADE_COL[l]);
+  const bgs=labels.map(l=>GRADE_BG[l]);
+  const total=vals.reduce((a,b)=>a+b,0);
+
+  destroyCh('gbar');
+  CH['gbar']=new Chart(document.getElementById('ch-gbar'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Students',data:vals,backgroundColor:bgs,borderColor:cols,borderWidth:2,borderRadius:8,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw} students`}}},
+      scales:{y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'Arial',size:11},precision:0}},
+              x:{grid:{display:false},ticks:{font:{family:'Arial',size:11,weight:'bold'}}}},
+      animation:{duration:900,easing:'easeOutBounce'}}
+  });
+
+  destroyCh('gpie');
+  CH['gpie']=new Chart(document.getElementById('ch-gpie'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:bgs,borderColor:cols,borderWidth:2,hoverOffset:10}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'right',labels:{font:{family:'Arial',size:11},padding:14}},
+               tooltip:{callbacks:{label:c=>` ${c.label}: ${c.raw} (${total>0?Math.round(c.raw/total*100):0}%)`}}},
+      animation:{duration:1000}}
+  });
+
+  document.getElementById('grade-tbody').innerHTML=GRADE_CFG.map(g=>{
+    const n=gc[g.k]||0;const pct=total>0?(n/total*100).toFixed(1):'0.0';
+    return`<tr>
+      <td><span class="gb g${g.k.replace('+','p').replace('-','m')}">${g.l}</span></td>
+      <td>${g.gpa.toFixed(1)}</td><td>${g.range}</td>
+      <td><strong>${n}</strong></td><td>${pct}%</td>
+      <td><div class="pb-track" style="width:110px;">
+        <div class="pb-fill" style="width:${total>0?Math.round(n/total*100):0}%;background:${g.col};height:100%;border-radius:20px;"></div>
+      </div></td></tr>`;
+  }).join('');
+}
+
+/* ════ SUBJECT ANALYSIS SECTION ══════════════════════════ */
+function renderSubjectSection(availGrps){
+  buildGroupTabs('sa-tabs',availGrps,activeSaGrp,(g,el,cid)=>{
+    document.querySelectorAll(`#${cid} .gp-tab`).forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    activeSaGrp=g;
+    updateSubjectCharts(g);
+  },false);
+  updateSubjectCharts(activeSaGrp);
+}
+
+function updateSubjectCharts(grp){
+  const agg=aggGroup(grp);
+  const stats=Object.values(agg.subjectStats)
+    .filter(s=>s.appeared>0 || s.absent>0)
+    .sort((a,b)=>b.failed-a.failed);
+  const names=stats.map(s=>s.name.length>20?s.name.substring(0,20)+'…':s.name);
+  const fails=stats.map(s=>s.failed);
+  const passes=stats.map(s=>s.passed);
+  const pal=['#dc2626','#f97316','#eab308','#8b5cf6','#0891b2','#15803d','#ec4899','#64748b','#1d4ed8','#c2410c','#065f46','#7c3aed'];
+
+  destroyCh('sfail');
+  CH['sfail']=new Chart(document.getElementById('ch-sfail'),{
+    type:'bar',
+    data:{labels:names,datasets:[
+      {label:'Failed',data:fails,backgroundColor:'#fee2e2',borderColor:'#dc2626',borderWidth:2,borderRadius:6},
+      {label:'Passed',data:passes,backgroundColor:'#dcfce7',borderColor:'#15803d',borderWidth:2,borderRadius:6},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{labels:{font:{family:'Arial',size:11}}}},
+      scales:{x:{beginAtZero:true,grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'Arial',size:10},precision:0}},
+              y:{grid:{display:false},ticks:{font:{family:'Arial',size:10}}}},
+      animation:{duration:900}}
+  });
+
+  const failOnly = stats.filter(s=>s.failed>0);
+  const totalFail=failOnly.reduce((a,b)=>a+b.failed,0);
+  destroyCh('spie');
+  CH['spie']=new Chart(document.getElementById('ch-spie'),{
+    type:'pie',
+    data:{
+      labels: failOnly.length ? failOnly.map(s=>s.name.length>20?s.name.substring(0,20)+'…':s.name) : ['No Failures'],
+      datasets:[{
+        data: failOnly.length ? failOnly.map(s=>s.failed) : [1],
+        backgroundColor: failOnly.length ? failOnly.map((_,i)=>pal[i%pal.length]+'cc') : ['#dcfce7'],
+        borderColor: failOnly.length ? failOnly.map((_,i)=>pal[i%pal.length]) : ['#15803d'],
+        borderWidth:2,hoverOffset:12
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{font:{family:'Arial',size:10},padding:10,boxWidth:14}},
+               tooltip:{callbacks:{label:c=> failOnly.length ? ` ${c.label}: ${c.raw} (${totalFail>0?Math.round(c.raw/totalFail*100):0}%)` : ' 0 failures'}}},
+      animation:{duration:1000}}
+  });
+
+  document.getElementById('sa-tbody').innerHTML=
+    [...stats].sort((a,b)=>{
+      const pa=a.appeared>0?a.passed/a.appeared:1;
+      const pb=b.appeared>0?b.passed/b.appeared:1;
+      return pa-pb;
+    }).map((s,i)=>{
+      const pct=s.appeared>0?Math.round(s.passed/s.appeared*100):0;
+      const fpct=s.appeared>0?Math.round(s.failed/s.appeared*100):0;
+      const bc=pct>=70?'#22c55e':pct>=50?'#f59e0b':'#ef4444';
+      return`<tr>
+        <td>${i+1}</td><td><strong>${esc(s.name)}</strong></td>
+        <td>${s.appeared}</td>
+        <td class="text-g">${s.passed}</td>
+        <td class="text-r">${s.failed}</td>
+        <td class="text-m">${s.absent}</td>
+        <td><strong>${pct}%</strong></td>
+        <td class="text-r"><strong>${fpct}%</strong></td>
+        <td><div class="pb-track" style="width:90px;">
+          <div class="pb-fill" style="width:${pct}%;background:${bc};height:100%;border-radius:20px;"></div>
+        </div></td></tr>`;
+    }).join('');
+}
+
+/* ════ FAILURE SECTION ════════════════════════════════════ */
+function renderFailureSection(availGrps){
+  buildGroupTabs('fl-gtabs',availGrps,activeFailGrp,(g,el,cid)=>{
+    document.querySelectorAll(`#${cid} .gp-tab`).forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    activeFailGrp=g; activeFailTab=null;
+    renderFailSubjectTabs(g);
+  },false);
+  renderFailSubjectTabs(activeFailGrp);
+
+  buildGroupTabs('af-gtabs',availGrps,activeAfGrp,(g,el,cid)=>{
+    document.querySelectorAll(`#${cid} .gp-tab`).forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    activeAfGrp=g;
+    renderAllFailTable(g,availGrps,document.getElementById('af-search').value);
+  },true);
+  renderAllFailTable(activeAfGrp,availGrps,'');
+}
+
+function renderFailSubjectTabs(grp){
+  const agg=aggGroup(grp);
+  const failSubs=Object.entries(agg.subjectStats).filter(([,s])=>s.failed>0).sort(([,a],[,b])=>b.failed-a.failed);
+  const strip=document.getElementById('fl-stabs');
+  strip.innerHTML=failSubs.map(([code,s])=>
+    `<button class="sub-tab" data-code="${esc(code)}" data-grp="${esc(grp)}" onclick="onFailTab('${esc(code)}','${esc(grp)}',this)">`
+    +`${esc(s.name)} <span class="badge br">${s.failed}</span></button>`
+  ).join('');
+  if(failSubs.length>0){
+    setTimeout(()=>{strip.querySelector('.sub-tab')?.click();},50);
+  }else{
+    document.getElementById('fl-table').innerHTML='<div class="empty"><i class="fas fa-check-circle" style="color:var(--green);opacity:1;"></i><p>No failures found in this group!</p></div>';
+  }
+}
+
+function onFailTab(code,grp,el){
+  document.querySelectorAll('#fl-stabs .sub-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  activeFailTab=code;
+  renderFailTable(code,grp,document.getElementById('fl-search').value);
+}
+
+function renderFailTable(code,grp,filter){
+  const ss=aggGroup(grp).subjectStats[code];
+  if(!ss){document.getElementById('fl-table').innerHTML='<div class="empty"><i class="fas fa-database"></i><p>No data for this subject.</p></div>';return;}
+  const rows=ss.failedRows||[];
+  const f=filter.toLowerCase();
+  const filtered=f?rows.filter(r=>r.name?.toLowerCase().includes(f)||String(r.roll).includes(f)):rows;
+  if(filtered.length===0){
+    document.getElementById('fl-table').innerHTML='<div class="empty"><i class="fas fa-check-circle" style="color:var(--green);opacity:1;"></i><p>No failed students match search.</p></div>';
+    return;
+  }
+  document.getElementById('fl-table').innerHTML=`<div class="tw"><table class="dt">
+    <thead><tr><th>Roll</th><th>Name</th><th>CQ</th><th>MCQ</th><th>Practical</th><th>Total</th><th>Grade</th></tr></thead>
+    <tbody>${filtered.map(r=>`<tr class="rf">
+      <td><strong>${esc(r.roll)}</strong></td><td>${esc(r.name)}</td>
+      <td>${r.cq??'—'}</td><td>${r.mcq??'—'}</td>
+      <td>${r.prac!=null?r.prac:'—'}</td>
+      <td class="text-r"><strong>${r.total??'—'}</strong></td>
+      <td><span class="gb gF">F</span></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function filterFail(){
+  if(activeFailTab) renderFailTable(activeFailTab,activeFailGrp,document.getElementById('fl-search').value);
+}
+
+function renderAllFailTable(grp,availGrps,filter){
+  const grps=grp==='All'?availGrps:[grp];
+  let all=[];
+  grps.forEach(g=>{
+    all = all.concat(aggGroup(g).failedStudentsList);
+  });
+  const f=filter.toLowerCase();
+  if(f) all=all.filter(s=>s.name?.toLowerCase().includes(f)||String(s.roll).includes(f));
+  all.sort((a,b)=>b.failCount-a.failCount || (parseInt(a.roll,10)||0)-(parseInt(b.roll,10)||0));
+  if(all.length===0){
+    document.getElementById('af-tbody').innerHTML=`<tr><td colspan="5"><div class="empty" style="padding:28px;"><i class="fas fa-check-circle" style="color:var(--green);opacity:1;"></i><p>No failed students.</p></div></td></tr>`;
+    return;
+  }
+  document.getElementById('af-tbody').innerHTML=all.map(s=>{
+    const failedSubs=s.failedSubs.length
+      ? s.failedSubs.map(nm=>`<span class="badge br" style="margin:1px 2px;">${esc(nm.length>16?nm.substring(0,16)+'…':nm)}</span>`).join('')
+      : `<span class="badge ba">Absent in compulsory</span>`;
+    const gc=GRP_CLS[s.group]||'all';
+    return`<tr class="rf">
+      <td><strong>${esc(s.roll)}</strong></td><td>${esc(s.name)}</td>
+      <td><span class="badge b${gc==='sci'?'n':gc==='hum'?'g':'a'}">${GRP_ICON[s.group]||''} ${esc(s.group)}</span></td>
+      <td style="max-width:260px;">${failedSubs}</td>
+      <td><span class="badge br"><i class="fas fa-exclamation-circle"></i> ${s.failCount}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAllFail(){
+  renderAllFailTable(activeAfGrp,GRPS.filter(g=>!!aggCache[g]&&aggCache[g].appeared>0),document.getElementById('af-search').value);
+}
+
+/* ════ LEADERBOARD ════════════════════════════════════════ */
+function renderLeaderboard(availGrps){
+  buildGroupTabs('lb-tabs',availGrps,activeLbGrp,(g,el,cid)=>{
+    document.querySelectorAll(`#${cid} .gp-tab`).forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    activeLbGrp=g;
+    updateLeaderboard(g,availGrps);
+  },true);
+  updateLeaderboard(activeLbGrp,availGrps);
+}
+
+function updateLeaderboard(grp,availGrps){
+  const agg=grp==='All'?aggAll(availGrps):aggGroup(grp);
+  const students=agg.rankedStudents.slice(0,20);
+
+  const top3=students.slice(0,3);
+  const order=[top3[1],top3[0],top3[2]].filter(Boolean);
+  const pCls=top3[1]?['p2','p1','p3']:['p1','p3'];
+  const pLbl=top3[1]
+    ? ['<i class="fas fa-medal"></i> 2nd','<i class="fas fa-trophy"></i> 1st','<i class="fas fa-award"></i> 3rd']
+    : ['<i class="fas fa-trophy"></i> 1st','<i class="fas fa-award"></i> 3rd'];
+  document.getElementById('podium').innerHTML=order.map((s,i)=>{
+    const initials=s.name.split(' ').map(w=>w[0]||'').join('').toUpperCase().substring(0,2);
+    return`<div class="pod-item ${pCls[i]}">
+      <div class="pod-av">${esc(initials)}</div>
+      <div class="pod-name">${esc(s.name)}</div>
+      <div class="pod-info">GPA ${s.gpa.toFixed(2)} · ${s.totalMarks} marks ${GRP_ICON[s.group]||''}</div>
+      <div class="pod-plat">${pLbl[i]}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('lb-tbody').innerHTML=students.map((s,i)=>{
+    const rank=i+1;
+    const rc=rank===1?'rg':rank===2?'rs':rank===3?'rb':'';
+    const rb_cls=rank<=3?`rb${rank}`:'rbn';
+    const g=s.grade||'F';
+    return`<tr class="${rc}">
+      <td><span class="rb-badge ${rb_cls}">${rank}</span></td>
+      <td><strong>${esc(s.roll)}</strong></td><td>${esc(s.name)}</td>
+      <td><span class="badge b${GRP_CLS[s.group]==='sci'?'n':GRP_CLS[s.group]==='hum'?'g':'a'}">${GRP_ICON[s.group]||''} ${esc(s.group)}</span></td>
+      <td><strong>${s.totalMarks}</strong></td>
+      <td><span class="gb g${g.replace('+','p').replace('-','m')}">${g}</span></td>
+      <td><strong>${s.gpa.toFixed(2)}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ════ GROUP COMPARISON — REAL DATA FOR ALL 3 GROUPS ═════ */
+function renderComparison(availGrps){
+  const aggs={};
+  GRPS.forEach(g=>{aggs[g]=aggCache[g]&&aggCache[g].appeared>0?aggCache[g]:null;});
+
+  const icons={
+    Science:'<i class="fas fa-flask"></i>',
+    Humanities:'<i class="fas fa-book"></i>',
+    Business:'<i class="fas fa-briefcase"></i>'
+  };
+  const cardCls={Science:'gc-s',Humanities:'gc-h',Business:'gc-b'};
+  document.getElementById('gc-cards').innerHTML=GRPS.map(g=>{
+    const a=aggs[g];
+    const hasData=!!a;
+    return`<div class="gc-card ${cardCls[g]}" style="${!hasData?'opacity:.45;':''}" title="${!hasData?'No exam marks loaded for '+g:''}">
+      <div class="gc-ico">${icons[g]}</div>
+      <div class="gc-nm">${g}</div>
+      <div class="gc-val">${hasData?a.appeared:(globalStats?.[g.toLowerCase()]||'—')}</div>
+      <div class="gc-lbl">${hasData?'Appeared Students':'Total Students'}</div>
+      ${hasData?`<div class="gc-div">
+        <div class="gc-val" style="font-size:1.1rem;">${a.passRate}%</div>
+        <div class="gc-lbl">Pass Rate · Avg GPA ${a.avgGPA}</div>
+        <div style="margin-top:5px;font-size:.68rem;color:var(--muted);">
+          <span class="text-g">${a.passed} passed</span> · <span class="text-r">${a.failed} failed</span>
+        </div>
+      </div>`:`<div class="gc-div" style="font-size:.68rem;color:#94a3b8;">No marks entered for this exam</div>`}
+    </div>`;
+  }).join('');
+
+  const labels=GRPS;
+  const passRates=GRPS.map(g=>aggs[g]?aggs[g].passRate:0);
+  const appeared=GRPS.map(g=>aggs[g]?aggs[g].appeared:0);
+  const palettes=['#3b82f6','#22c55e','#f97316'];
+
+  destroyCh('cbar');
+  CH['cbar']=new Chart(document.getElementById('ch-cbar'),{
+    type:'bar',
+    data:{labels,datasets:[{
+      label:'Pass Rate (%)',
+      data:passRates,
+      backgroundColor:palettes.map((c,i)=>aggs[GRPS[i]]?c+'44':'#e2e8f044'),
+      borderColor:palettes.map((c,i)=>aggs[GRPS[i]]?c:'#e2e8f0'),
+      borderWidth:2.5,borderRadius:12
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw}% pass rate`}}},
+      scales:{y:{beginAtZero:true,max:100,grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'Arial',size:11}}},
+              x:{grid:{display:false},ticks:{font:{family:'Arial',size:12,weight:'bold'}}}},
+      animation:{duration:900}}
+  });
+
+  destroyCh('cdist');
+  CH['cdist']=new Chart(document.getElementById('ch-cdist'),{
+    type:'doughnut',
+    data:{labels,datasets:[{
+      data:appeared,
+      backgroundColor:palettes.map(c=>c+'aa'),
+      borderColor:palettes,borderWidth:2,hoverOffset:12
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+      plugins:{legend:{position:'right',labels:{font:{family:'Arial',size:11},padding:14}},
+               tooltip:{callbacks:{label:c=>` ${c.label}: ${c.raw} appeared`}}},
+      animation:{duration:1000}}
+  });
+
+  document.getElementById('cmp-tbody').innerHTML=GRPS.map(g=>{
+    const a=aggs[g];
+    if(!a) return`<tr style="opacity:.45;"><td>${icons[g]} <strong>${g}</strong></td><td colspan="7" style="color:var(--muted);font-size:.78rem;">No marks entered for this exam</td></tr>`;
+    const subCount = Object.values(a.subjectStats).filter(s=>s.appeared>0).length;
+    return`<tr>
+      <td>${icons[g]} <strong>${g}</strong></td>
+      <td>${subCount}</td>
+      <td>${a.appeared}</td>
+      <td class="text-g">${a.passed}</td>
+      <td class="text-r">${a.failed}</td>
+      <td class="text-m">${a.absent}</td>
+      <td><strong>${a.passRate}%</strong>
+        <div class="pb-track" style="width:80px;margin-top:4px;">
+          <div class="pb-fill" style="width:${a.passRate}%;background:${a.passRate>=70?'#22c55e':a.passRate>=50?'#f59e0b':'#ef4444'};height:100%;border-radius:20px;"></div>
+        </div>
+      </td>
+      <td><strong>${a.avgGPA}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ════ SECTION SWITCHING ══════════════════════════════════ */
+const SEC_MAP={overview:'sec-overview',grades:'sec-grades',subjects:'sec-subjects',failures:'sec-failures',leaders:'sec-leaders',compare:'sec-compare'};
+function goSec(id){
+  document.querySelectorAll('.csec').forEach(s=>s.classList.remove('active'));
+  document.getElementById(SEC_MAP[id])?.classList.add('active');
+  document.querySelectorAll('.nt').forEach(l=>l.classList.remove('active'));
+  document.querySelectorAll('.nt').forEach(l=>{if(l.getAttribute('onclick')?.includes("'"+id+"'")) l.classList.add('active');});
+  if(window.innerWidth<768) closeSB();
+}
+
+/* ════ RESET ══════════════════════════════════════════════ */
+function resetAll(){
+  rawGroupData={}; aggCache={};
+  document.getElementById('ov-data').style.display='none';
+  document.getElementById('ov-empty').style.display='flex';
+  document.getElementById('sdot').classList.add('off');
+  document.getElementById('stxt').textContent='No Data Loaded';
+  document.getElementById('btn-rst').style.display='none';
+  document.getElementById('btn-exp').style.display='none';
+  document.getElementById('pg-sub').textContent='Select filters below — results for all groups (Science, Humanities, Business) will load together.';
+  document.getElementById('f-cls').value='';
+  document.getElementById('f-ses').disabled=true;document.getElementById('f-ses').innerHTML='<option>— Select class first —</option>';
+  document.getElementById('f-exam').disabled=true;document.getElementById('f-exam').innerHTML='<option>— Select session first —</option>';
+  document.getElementById('btn-load').disabled=true;
+  goSec('overview');
+}
+
+/* ════ CHART HELPERS ══════════════════════════════════════ */
+function destroyCh(key){if(CH[key]){try{CH[key].destroy();}catch(e){}delete CH[key];}}
+
+/* ════ SIDEBAR & FULLSCREEN CONTROLS ═════════════════════ */
+function toggleSB(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sb-ov').style.display=document.getElementById('sidebar').classList.contains('open')?'block':'none';}
+function closeSB(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sb-ov').style.display='none';}
+function toggleDotsMenu(ev){
+  ev.stopPropagation();
+  document.getElementById('dots-menu').classList.toggle('open');
+}
+document.addEventListener('click',()=>{
+  document.getElementById('dots-menu')?.classList.remove('open');
+});
+function toggleMenuBar(){
+  document.getElementById('dots-menu')?.classList.remove('open');
+  const hidden=document.body.classList.toggle('sb-hidden');
+  document.getElementById('menu-toggle-lbl').textContent=hidden?'Show Menu Bar':'Hide Menu Bar';
+}
+function toggleFullScreen(){
+  document.getElementById('dots-menu')?.classList.remove('open');
+  const entering=!document.body.classList.contains('fs-mode');
+  document.body.classList.toggle('fs-mode',entering);
+  if(entering){
+    if(document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  }else{
+    if(document.fullscreenElement && document.exitFullscreen){
+      document.exitFullscreen().catch(()=>{});
+    }
+  }
+}
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement && document.body.classList.contains('fs-mode')){
+    document.body.classList.remove('fs-mode');
+  }
+});
+document.addEventListener('keydown',(ev)=>{
+  if(ev.key==='Escape' && document.body.classList.contains('fs-mode')){
+    toggleFullScreen();
+  }
+});
+function setupResponsive(){
+  const h=document.getElementById('ham');
+  if(window.innerWidth<768) h.style.display='';
+  window.addEventListener('resize',()=>{h.style.display=window.innerWidth<768?'':'none';});
+}
+
+/* ════ TOAST ══════════════════════════════════════════════ */
+function toast(msg,type='info'){
+  const c=document.getElementById('tc');
+  const icons={error:'fas fa-exclamation-circle',success:'fas fa-check-circle',info:'fas fa-info-circle'};
+  const t=document.createElement('div');
+  t.className=`toast t${type[0]}`;
+  t.innerHTML=`<i class="${icons[type]}"></i> ${esc(msg)}`;
+  c.appendChild(t);setTimeout(()=>t.remove(),3800);
+}
+
+/* ════ LOGOUT ═════════════════════════════════════════════ */
+async function doLogout(){
+  try{await fetch('/api/logout',{method:'POST'});}catch(e){}
+  window.location.href='/login';
+}
+
+/* ════ API HELPER ═════════════════════════════════════════ */
+async function af(url){
+  const r=await fetch(API+url,{credentials:'include'});
+  if(r.status===401){window.location.href='/login';throw new Error('Unauthorized');}
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+function downloadPresentationPDF() {
+  exportPrintablePDF({
+    element: '#main',
+    button: '#btn-pdf-pres',
+    title: 'Result Analytics Presentation',
+    subtitle: (document.getElementById('pg-sub')?.textContent || '').trim(),
+    orientation: 'landscape',
+    filename: 'Result_Presentation.pdf',
+  });
+}
+</script>
+</body>
+</html>

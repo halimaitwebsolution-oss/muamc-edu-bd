@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Online Admission Portal — Moinuddin Adarsha Mohila College</title>
   <link rel="stylesheet" href="/static/css/all.min.css">
+  <script src="/static/js/pdf-export.js"></script>
   <style>
     :root {
       --navy: #0d2b45;
@@ -664,9 +665,14 @@
 
     /* Print Stylesheet */
     @media print {
-      body {
+      html, body {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
         background: #fff !important;
         color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
 
       .portal-header,
@@ -1108,9 +1114,10 @@
       <!-- Action Bar (No Print) -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;" class="no-print">
         <button type="button" class="btn btn-secondary" onclick="returnToNewApplication()">Submit Another Application</button>
-        <div style="display:flex; gap:10px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button type="button" class="btn btn-outline" onclick="openApplicationCopy()">View Application Copy</button>
           <button type="button" class="btn btn-primary" onclick="window.print()">Print Application Form</button>
+          <button type="button" class="btn btn-gold" id="btn-adm-pdf" onclick="downloadAdmissionVoucherPDF()">Download PDF</button>
         </div>
       </div>
 
@@ -1591,6 +1598,34 @@
     function openApplicationCopy() {
       if (currentApplicationData && currentApplicationData.applicationNo) {
         window.open('/application-copy?app=' + encodeURIComponent(currentApplicationData.applicationNo), '_blank');
+      }
+    }
+
+    function downloadAdmissionVoucherPDF() {
+      const appNo = currentApplicationData && currentApplicationData.applicationNo;
+      if (appNo) {
+        const btn = document.getElementById('btn-adm-pdf');
+        const orig = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF…'; }
+        fetch('/api/pdf/application-copy?app=' + encodeURIComponent(appNo))
+          .then(r => r.ok ? r.blob() : r.json().then(d => { throw new Error(d.message || 'PDF failed'); }))
+          .then(blob => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Application_${appNo}.pdf`;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+          })
+          .catch(err => alert('PDF download failed: ' + err.message))
+          .finally(() => { if (btn) { btn.disabled = false; btn.textContent = orig; } });
+      } else {
+        exportPrintablePDF({
+          element: '#printable-voucher',
+          button: '#btn-adm-pdf',
+          title: 'HSC Admission Application Voucher',
+          orientation: 'portrait',
+          filename: 'Admission_Voucher.pdf',
+        });
       }
     }
 

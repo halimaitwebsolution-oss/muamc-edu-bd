@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,8 +7,8 @@
   <meta name="description" content="Generate and print tabulation sheets for any class, department, session and exam at Moinuddin Adarsha Mohila College.">
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="/static/js/pdf-export.js"></script>
 
   <style>
     /* ═══════════════ DESIGN TOKENS ═══════════════ */
@@ -474,6 +474,15 @@
     .page-loader-dot:nth-child(3){animation-delay:.32s;}
     @keyframes page-loader-pulse{0%,100%{transform:scale(1);opacity:.4;}50%{transform:scale(1.45);opacity:1;}}
     .page-loader-text{font-size:.92rem;color:var(--navy);font-weight:700;letter-spacing:.02em;}
+    /* Final Print Area Override */
+    @media print {
+      html, body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .top-nav-bar, .site-header, .sidebar-overlay, #page-loader, .no-print,
+      .pg-hd, .subtab-nav, .publish-card, #filter-card, .rd-filter-card, #action-bar,
+      #empty-state, #loading-state, #rd-loading, #error-msg, #filter-info, .stat-strip,
+      .btn-row, .btn-print-list { display: none !important; }
+      .main { margin: 0 !important; padding: 0 !important; width: 100% !important; display: block !important; }
+    }
   </style>
 </head>
 <body>
@@ -519,6 +528,7 @@
     <a class="nt" href="/bulk-photo.html"><i class="fas fa-images nav-icon"></i> Bulk Photo Upload</a>
     <a class="nt" href="/analytics.html" style="border-top:1px solid rgba(255,255,255,.08);margin-top:8px;padding-top:16px;"><i class="fas fa-chart-line nav-icon"></i> Analytics</a>
     <a class="nt active" href="/result_analytics.html"><i class="fas fa-chart-bar nav-icon"></i> Result Analytics</a>
+    <a class="nt" href="/result-presentation.html"><i class="fas fa-chart-pie nav-icon"></i> Presentation</a>
     <a class="nt" href="/group-results.html"><i class="fas fa-table nav-icon"></i> Group-wise Results</a>
     <a class="nt" href="/seat-plan.html"><i class="fas fa-th nav-icon"></i> Seat Plan</a>
       <a class="nt" href="/exam_attt_sheet.html"><i class="fas fa-clipboard-list nav-icon"></i> Exam Attendance</a>
@@ -760,6 +770,7 @@
         <div class="btn-row">
           <button class="btn btn-primary" id="rd-btn-generate" onclick="generateBreakdown()" disabled>Load Sheet</button>
           <button class="btn btn-gold"    id="rd-btn-print"    onclick="rdPrintSheet()"       disabled style="display:none;">Print Sheet</button>
+          <button class="btn btn-success" id="rd-btn-pdf"      onclick="rdDownloadPDF()"      style="display:none;">Download PDF</button>
         </div>
       </div>
     </div>
@@ -1172,29 +1183,33 @@ function printSheet() {
 }
 
 async function downloadPDF() {
-  const el = document.getElementById('tabulation-sheet');
-  if (!el || !_sheetData) return;
-
-  const sub  = _sheetData.subject || {};
-  const cls  = document.getElementById('sel-cls').value;
-  const exam = document.getElementById('sel-exam').value;
-  const filename = ('Tabulation_' + cls + '_' + (sub.code || 'sheet') + '_' + exam + '.pdf').replace(/\s+/g, '_');
+  if (!_sheetData) return;
+  const cls     = document.getElementById('sel-cls').value;
+  const grp     = document.getElementById('sel-group').value;
+  const session = document.getElementById('sel-session').value;
+  const exam    = document.getElementById('sel-exam').value;
 
   const btn = document.getElementById('btn-pdf');
   btn.disabled = true;
-  btn.textContent = 'Generating PDF\u2026';
+  btn.textContent = 'Generating PDF…';
 
   try {
-    await html2pdf().set({
-      margin:      [8, 6, 8, 6],
-      filename:    filename,
-      image:       { type: 'jpeg', quality: 0.97 },
-      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-      jsPDF:       { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak:   { mode: ['css', 'legacy'] },
-    }).from(el).save();
+    const url = `/api/pdf/tabulation-sheet?cls=${encodeURIComponent(cls)}&group=${encodeURIComponent(grp)}&session=${encodeURIComponent(session)}&exam=${encodeURIComponent(exam)}`;
+    const r = await fetch(url);
+    if (!r.ok) {
+      const d = await r.json();
+      throw new Error(d.message || 'PDF generation failed');
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const sub = _sheetData.subject || {};
+    a.download = ('Tabulation_' + cls + '_' + (sub.code || 'sheet') + '_' + exam + '.pdf').replace(/\s+/g, '_');
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
   } catch (e) {
-    showErr('PDF generation failed. Please try using the Print button instead.');
+    showErr('PDF download failed: ' + e.message + '. Try the Print button instead.');
   } finally {
     btn.disabled = false;
     btn.innerHTML = '&#128196; Download PDF';
@@ -1535,6 +1550,8 @@ function renderCategorySheet(d, cls, group, session, exam, category) {
   const printBtn = document.getElementById('rd-btn-print');
   printBtn.style.display = '';
   printBtn.disabled = false;
+  const rdPdfBtn = document.getElementById('rd-btn-pdf');
+  if (rdPdfBtn) rdPdfBtn.style.display = '';
 
   // Scroll to sheet
   document.getElementById('rd-sheet-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1551,6 +1568,20 @@ function rdPrintSheet() {
       document.body.classList.remove('printing-rd-sheet');
     }, 1000);
   }, 150);
+}
+
+function rdDownloadPDF() {
+  const cls = document.getElementById('rd-cls').value;
+  const grp = document.getElementById('rd-group').value;
+  const cat = document.getElementById('rd-category').value;
+  exportPrintablePDF({
+    element: '#rd-sheet',
+    button: '#rd-btn-pdf',
+    title: 'Result Breakdown Sheet',
+    subtitle: `${cls} | ${grp} | ${cat}`,
+    orientation: 'portrait',
+    filename: `Result_Details_${cls}_${grp}_${cat}.pdf`.replace(/\s+/g, '_'),
+  });
 }
 
 // ════════════════════════════════════════════

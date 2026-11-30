@@ -516,6 +516,15 @@ def exam_attendance_sheet_page():
 def analytics_page():
     return _serve_html('analytics.html')
 
+@app.route('/result-presentation.html')
+@app.route('/result-presentation')
+def result_presentation_page():
+    """Smart Result Analytics Presentation — charts, graphs, failure analysis, leaderboard."""
+    if not session.get('authenticated'):
+        return redirect('/login')
+    return _serve_html('result-presentation.html')
+
+
 @app.route('/result_analytics.html')
 def result_analytics_page():
     """Result Analytics — tabulation sheet generator page."""
@@ -5465,6 +5474,874 @@ def get_exam_attendance_students():
             'photo': s.photo or '',
         })
     return jsonify({'ok': True, 'data': result})
+
+
+
+# ─────────────────────────────────────────────
+# ReportLab PDF Generation Helpers
+# ─────────────────────────────────────────────
+
+def _try_import_reportlab():
+    """Check if reportlab is available."""
+    try:
+        from reportlab.lib.pagesizes import A4
+        return True
+    except ImportError:
+        return False
+
+HAS_REPORTLAB = _try_import_reportlab()
+
+
+def _rl_header_table(canvas_obj, doc, college_name, subtitle, logo_path=None):
+    """Draw a standard college header on each PDF page."""
+    from reportlab.lib.units import mm
+    from reportlab.lib import colors
+    page_w, page_h = A4
+
+    # Header background
+    canvas_obj.saveState()
+    canvas_obj.setFillColor(colors.HexColor('#0d2b45'))
+    canvas_obj.rect(0, page_h - 28*mm, page_w, 28*mm, fill=1, stroke=0)
+    canvas_obj.setFillColor(colors.white)
+    canvas_obj.setFont('Helvetica-Bold', 11)
+    canvas_obj.drawCentredString(page_w/2, page_h - 11*mm, college_name)
+    canvas_obj.setFont('Helvetica', 8)
+    canvas_obj.drawCentredString(page_w/2, page_h - 18*mm, subtitle)
+    canvas_obj.setFont('Helvetica', 7)
+    canvas_obj.drawCentredString(page_w/2, page_h - 24*mm, 'Shamimabad, Bagbari, Sylhet')
+    canvas_obj.restoreState()
+
+
+def _build_result_pdf(student_obj, subject_rows_data, exam_type, exam_year,
+                      total_mark, max_mark, gpa, passed, merit_pos, merit_total,
+                      optional_label, photo_data=None):
+    """Build a ReportLab PDF for a student result card and return bytes."""
+    from reportlab.platypus import (SimpleDocTemplate, Table, TableStyle, Paragraph,
+                                    Spacer, HRFlowable, Image as RLImage)
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm, cm
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+    import io, base64
+    from datetime import datetime
+
+    buf = io.BytesIO()
+    page_w, page_h = A4
+    margin = 15*mm
+
+    doc = SimpleDocTemplate(buf, pagesize=A4,
+                            leftMargin=margin, rightMargin=margin,
+                            topMargin=15*mm, bottomMargin=12*mm)
+
+    styles = getSampleStyleSheet()
+    navy   = colors.HexColor('#0d2b45')
+    gold   = colors.HexColor('#a97c28')
+    red    = colors.HexColor('#b91c1c')
+    green  = colors.HexColor('#166534')
+    grey   = colors.HexColor('#f0f0f0')
+    dark   = colors.HexColor('#333333')
+
+    h1 = ParagraphStyle('h1', parent=styles['Heading1'], fontSize=13, textColor=navy,
+                         alignment=TA_CENTER, spaceAfter=2, fontName='Helvetica-Bold')
+    h2 = ParagraphStyle('h2', parent=styles['Heading2'], fontSize=10, textColor=navy,
+                         alignment=TA_CENTER, spaceAfter=2, fontName='Helvetica-Bold')
+    sub_style = ParagraphStyle('sub', parent=styles['Normal'], fontSize=8,
+                                textColor=colors.HexColor('#555555'), alignment=TA_CENTER)
+    lbl_style = ParagraphStyle('lbl', parent=styles['Normal'], fontSize=8.5,
+                                textColor=dark, fontName='Helvetica-Bold')
+    val_style = ParagraphStyle('val', parent=styles['Normal'], fontSize=8.5, textColor=dark)
+    footer_style = ParagraphStyle('footer', parent=styles['Normal'], fontSize=7,
+                                   textColor=colors.grey, alignment=TA_CENTER)
+    tbl_hdr = ParagraphStyle('tbl_hdr', parent=styles['Normal'], fontSize=7.5,
+                               textColor=colors.white, fontName='Helvetica-Bold', alignment=TA_CENTER)
+
+    story = []
+
+    # ── College Header ──
+    story.append(Paragraph('MOINUDDIN ADARSHA MOHILA COLLEGE', h1))
+    story.append(Paragraph('Shamimabad, Bagbari, Sylhet', sub_style))
+    story.append(Spacer(1, 2*mm))
+    story.append(HRFlowable(width='100%', thickness=2, color=navy))
+    story.append(Spacer(1, 2*mm))
+    story.append(Paragraph('ACADEMIC RESULT TRANSCRIPT', h2))
+    story.append(HRFlowable(width='100%', thickness=1, color=gold))
+    story.append(Spacer(1, 3*mm))
+
+    # ── Student Info Table ──
+    stu = student_obj
+    grp_label = 'Business Studies' if (stu.get('group') or stu.group if hasattr(stu, 'group') else '') == 'Business' else (stu.get('group', '') if isinstance(stu, dict) else stu.group or '')
+    if isinstance(stu, dict):
+        name   = stu.get('name', '')
+        father = stu.get('father', '') or 'N/A'
+        mother = stu.get('mother', '') or 'N/A'
+        cls    = stu.get('cls', '')
+        roll   = stu.get('roll', '')
+        reg    = stu.get('reg', '') or 'N/A'
+        grp    = stu.get('group', '')
+    else:
+        name   = stu.name or ''
+        father = stu.father or 'N/A'
+        mother = stu.mother or 'N/A'
+        cls    = stu.cls or ''
+        roll   = stu.roll or ''
+        reg    = getattr(stu, 'reg', '') or 'N/A'
+        grp    = stu.group or ''
+    grp_label = 'Business Studies' if grp == 'Business' else grp
+
+    info_data = [
+        [Paragraph('<b>Student Name</b>', lbl_style), Paragraph(f': {name}', val_style),
+         Paragraph('<b>Class</b>', lbl_style),         Paragraph(f': {cls}', val_style)],
+        [Paragraph("<b>Father's Name</b>", lbl_style), Paragraph(f': {father}', val_style),
+         Paragraph('<b>Roll Number</b>', lbl_style),   Paragraph(f': {roll}', val_style)],
+        [Paragraph("<b>Mother's Name</b>", lbl_style), Paragraph(f': {mother}', val_style),
+         Paragraph('<b>Registration</b>', lbl_style),  Paragraph(f': {reg}', val_style)],
+        [Paragraph('<b>Group</b>', lbl_style),         Paragraph(f': {grp_label}', val_style),
+         Paragraph('<b>Examination</b>', lbl_style),   Paragraph(f': {exam_type} {exam_year}', val_style)],
+    ]
+    info_table = Table(info_data, colWidths=[35*mm, 55*mm, 35*mm, 55*mm])
+    info_table.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8faff')),
+        ('BOX',        (0,0), (-1,-1), 0.5, colors.HexColor('#cccccc')),
+        ('GRID',       (0,0), (-1,-1), 0.3, colors.HexColor('#dddddd')),
+        ('VALIGN',     (0,0), (-1,-1), 'MIDDLE'),
+        ('TOPPADDING', (0,0), (-1,-1), 3),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+        ('LEFTPADDING',   (0,0), (-1,-1), 4),
+    ]))
+    story.append(info_table)
+    story.append(Spacer(1, 3*mm))
+
+    # ── Exam Header Bar ──
+    exam_hdr_data = [[Paragraph(f'<b>{exam_type} Examination — {exam_year}</b>',
+                                 ParagraphStyle('eh', parent=styles['Normal'], fontSize=9,
+                                                textColor=colors.white, fontName='Helvetica-Bold',
+                                                alignment=TA_CENTER))]]
+    exam_hdr_tbl = Table(exam_hdr_data, colWidths=[180*mm])
+    exam_hdr_tbl.setStyle(TableStyle([
+        ('BACKGROUND',    (0,0), (-1,-1), dark),
+        ('TOPPADDING',    (0,0), (-1,-1), 4),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+    ]))
+    story.append(exam_hdr_tbl)
+
+    # ── Marks Table ──
+    mk_hdr = ParagraphStyle('mkh', parent=styles['Normal'], fontSize=7.5,
+                              textColor=colors.white, fontName='Helvetica-Bold', alignment=TA_CENTER)
+    mk_cell = ParagraphStyle('mkc', parent=styles['Normal'], fontSize=8, alignment=TA_CENTER)
+    mk_lft  = ParagraphStyle('mkl', parent=styles['Normal'], fontSize=8, alignment=TA_LEFT)
+
+    tbl_data = [[
+        Paragraph('<b>Subject</b>', mk_hdr),
+        Paragraph('<b>Full</b>', mk_hdr),
+        Paragraph('<b>CQ</b>', mk_hdr),
+        Paragraph('<b>MCQ</b>', mk_hdr),
+        Paragraph('<b>Prac.</b>', mk_hdr),
+        Paragraph('<b>Total</b>', mk_hdr),
+        Paragraph('<b>Highest</b>', mk_hdr),
+        Paragraph('<b>GPA</b>', mk_hdr),
+        Paragraph('<b>LG</b>', mk_hdr),
+    ]]
+
+    marks_tbl_style = [
+        ('BACKGROUND',    (0,0), (-1,0), dark),
+        ('TEXTCOLOR',     (0,0), (-1,0), colors.white),
+        ('GRID',          (0,0), (-1,-1), 0.3, colors.HexColor('#bbbbbb')),
+        ('VALIGN',        (0,0), (-1,-1), 'MIDDLE'),
+        ('TOPPADDING',    (0,0), (-1,-1), 2),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2),
+        ('LEFTPADDING',   (0,0), (-1,-1), 3),
+        ('RIGHTPADDING',  (0,0), (-1,-1), 3),
+    ]
+
+    row_idx = 1
+    group_header_shown = False
+    COMPULSORY_CODES = {'101', '102', '107', '108', '275'}
+    for row in subject_rows_data:
+        is_group = row.get('code', '') not in COMPULSORY_CODES
+        if is_group and not group_header_shown:
+            sep_data = [Paragraph('<b>Group Subjects</b>',
+                                   ParagraphStyle('gs', parent=styles['Normal'], fontSize=7.5,
+                                                  textColor=dark, fontName='Helvetica-Bold',
+                                                  alignment=TA_CENTER))]
+            tbl_data.append([sep_data[0], '', '', '', '', '', '', '', ''])
+            marks_tbl_style.append(('BACKGROUND', (0,row_idx), (-1,row_idx), colors.HexColor('#e8e8e8')))
+            marks_tbl_style.append(('SPAN', (0,row_idx), (-1,row_idx)))
+            row_idx += 1
+            group_header_shown = True
+
+        absent = row.get('absent', False)
+        lg = row.get('lg', '')
+        sub_failed = not absent and (lg == 'F' or row.get('sub_passed') == False)
+        is_opt = row.get('is_optional', False)
+        opt_badge = ' (Opt)' if is_opt else ''
+        prac_cell = str(row['prac']) if row.get('has_prac') and not absent else ('A' if absent and row.get('has_prac') else '—')
+
+        name_cell = Paragraph(f"{row['name']}{opt_badge} <font size='6' color='#888888'>[{row['code']}]</font>",
+                               ParagraphStyle('nc', parent=styles['Normal'], fontSize=8, alignment=TA_LEFT))
+        tbl_data.append([
+            name_cell,
+            Paragraph('100', mk_cell),
+            Paragraph('A' if absent else str(row.get('cq') or '0'), mk_cell),
+            Paragraph('A' if absent else str(row.get('mcq') or '0'), mk_cell),
+            Paragraph(prac_cell, mk_cell),
+            Paragraph('0' if absent else str(row.get('total') or '0'), mk_cell),
+            Paragraph('—' if (absent or not row.get('highest')) else str(row['highest']), mk_cell),
+            Paragraph('0.00' if absent else f"{row.get('gpa', 0):.2f}", mk_cell),
+            Paragraph(lg, mk_cell),
+        ])
+        if sub_failed and not is_opt:
+            marks_tbl_style.append(('BACKGROUND', (0,row_idx), (-1,row_idx), colors.HexColor('#fff3f3')))
+            marks_tbl_style.append(('TEXTCOLOR',  (8,row_idx), (8,row_idx),  red))
+        elif row_idx % 2 == 0:
+            marks_tbl_style.append(('BACKGROUND', (0,row_idx), (-1,row_idx), colors.HexColor('#f7f7f7')))
+        row_idx += 1
+
+    # Footer row
+    avg_str = f"{gpa:.2f}" if isinstance(gpa, float) else str(gpa)
+    tbl_data.append([
+        Paragraph('<b>Total GPA &amp; Result</b>', mk_lft),
+        '', '', '', '',
+        Paragraph(f'<b>{total_mark}/{max_mark}</b>', mk_cell),
+        '',
+        Paragraph(f'<b>{avg_str}</b>', mk_cell),
+        Paragraph(f"<b>{'PASS' if passed else 'FAIL'}</b>",
+                   ParagraphStyle('res', parent=styles['Normal'], fontSize=8,
+                                  textColor=green if passed else red,
+                                  fontName='Helvetica-Bold', alignment=TA_CENTER)),
+    ])
+    marks_tbl_style += [
+        ('BACKGROUND', (0,row_idx), (-1,row_idx), dark),
+        ('TEXTCOLOR',  (0,row_idx), (-1,row_idx), colors.white),
+        ('SPAN',       (0,row_idx), (4,row_idx)),
+        ('LEFTPADDING',(0,row_idx), (0,row_idx), 5),
+    ]
+
+    marks_table = Table(tbl_data,
+                        colWidths=[62*mm, 12*mm, 11*mm, 11*mm, 12*mm, 14*mm, 16*mm, 13*mm, 10*mm])
+    marks_table.setStyle(TableStyle(marks_tbl_style))
+    story.append(marks_table)
+    story.append(Spacer(1, 4*mm))
+
+    # ── Summary Box ──
+    ord_suf = lambda n: str(n) + ('st' if n==1 else 'nd' if n==2 else 'rd' if n==3 else 'th')
+    merit_str = (f"{ord_suf(merit_pos)} out of {merit_total}") if merit_pos else 'N/A'
+    result_color = '#166534' if passed else '#b91c1c'
+
+    sum_data = [
+        ['Total Marks Obtained', f'{total_mark} out of {max_mark}'],
+        ['Grade Point Average (GPA)', avg_str],
+        ['Overall Result Status', 'PASSED' if passed else 'FAILED'],
+        ['Optional Subject', optional_label or 'N/A'],
+        ['Group Merit Position', merit_str],
+    ]
+    sum_table = Table(sum_data, colWidths=[80*mm, 60*mm])
+    sum_style = [
+        ('BOX',        (0,0), (-1,-1), 0.5, colors.HexColor('#bbbbbb')),
+        ('GRID',       (0,0), (-1,-1), 0.3, colors.HexColor('#dddddd')),
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8f8f8')),
+        ('FONTNAME',   (0,0), (0,-1),  'Helvetica-Bold'),
+        ('FONTSIZE',   (0,0), (-1,-1), 8.5),
+        ('TOPPADDING', (0,0), (-1,-1), 3),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+        ('LEFTPADDING', (0,0), (-1,-1), 5),
+    ]
+    if passed:
+        sum_style.append(('TEXTCOLOR', (1,2), (1,2), green))
+    else:
+        sum_style.append(('TEXTCOLOR', (1,2), (1,2), red))
+    sum_table.setStyle(TableStyle(sum_style))
+    story.append(sum_table)
+    story.append(Spacer(1, 6*mm))
+
+    # ── Signature Row ──
+    sign_data = [['Class Teacher', 'Guardian', 'Principal']]
+    sign_table = Table(sign_data, colWidths=[60*mm, 60*mm, 60*mm])
+    sign_table.setStyle(TableStyle([
+        ('LINEABOVE',  (0,0), (-1,0), 0.5, dark),
+        ('ALIGN',      (0,0), (-1,-1), 'CENTER'),
+        ('FONTSIZE',   (0,0), (-1,-1), 8),
+        ('TOPPADDING', (0,0), (-1,-1), 2),
+    ]))
+    story.append(sign_table)
+    story.append(Spacer(1, 4*mm))
+
+    # ── Footer ──
+    ts = datetime.now().strftime('%d %b %Y, %I:%M:%S %p')
+    story.append(HRFlowable(width='100%', thickness=0.5, color=colors.HexColor('#cccccc')))
+    story.append(Spacer(1, 2*mm))
+    story.append(Paragraph('Result Generated by AMS Portal — Moinuddin Adarsha Mohila College, Shamimabad, Bagbari, Sylhet.', footer_style))
+    story.append(Paragraph(f'Date &amp; Time of Printing: {ts}', footer_style))
+
+    doc.build(story)
+    buf.seek(0)
+    return buf.read()
+
+
+# ── PDF Download Endpoint: Student Result (by sid + exam) ──────────────────
+@app.route('/api/pdf/result-summary', methods=['GET'])
+def pdf_result_summary():
+    """
+    Server-side PDF generation for student result cards using ReportLab.
+    Query params: sid, exam (optional)
+    Returns: application/pdf
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    # Reuse the same data-gathering logic as /api/public/result-summary
+    sid       = (request.args.get('sid') or '').strip()
+    exam_type = (request.args.get('exam') or '').strip()
+    if not sid:
+        return jsonify({'ok': False, 'message': 'Missing sid parameter'}), 400
+
+    try:
+        # Build the same JSON payload that the existing endpoint returns
+        from flask import current_app as _app
+        with _app.test_request_context(f'/api/public/result-summary?sid={sid}&exam={exam_type}'):
+            pass  # just to satisfy imports
+
+        # Call internal function directly
+        student = Student.query.filter_by(id=sid).first()
+        if not student:
+            return jsonify({'ok': False, 'message': 'Student not found'}), 404
+
+        marks_data   = _get_marks_dict(student.id)
+        stu_marks_all = marks_data.get(student.id, {})
+
+        if exam_type and exam_type in stu_marks_all:
+            resolved_exam = exam_type
+        elif stu_marks_all:
+            resolved_exam = list(stu_marks_all.keys())[-1]
+        else:
+            return jsonify({'ok': False, 'message': 'No marks found'}), 404
+
+        # We'll re-use the same inner function and parse its JSON response
+        import json
+        with app.test_request_context(f'/api/public/result-summary?sid={sid}&exam={resolved_exam}'):
+            resp = _public_result_summary_inner()
+        if hasattr(resp, 'get_json'):
+            data = resp.get_json()
+        else:
+            data = json.loads(resp.data)
+
+        if not data.get('ok'):
+            return jsonify(data), 404
+
+        pdf_bytes = _build_result_pdf(
+            student_obj   = data['student'],
+            subject_rows_data = data['subject_rows'],
+            exam_type     = data['exam_type'],
+            exam_year     = data.get('exam_year', ''),
+            total_mark    = data['total_mark'],
+            max_mark      = data['max_mark'],
+            gpa           = data['gpa'],
+            passed        = data['passed'],
+            merit_pos     = data.get('merit_position'),
+            merit_total   = data.get('merit_total'),
+            optional_label = data.get('optional_label', 'N/A'),
+        )
+
+        stu_name = (data['student'].get('name') or 'Student').replace(' ', '_')
+        filename = f"Result_{stu_name}_{resolved_exam}.pdf"
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
+
+
+# ── PDF Download Endpoint: Admit Card (single student) ─────────────────────
+@app.route('/api/pdf/admit-card', methods=['GET'])
+def pdf_admit_card():
+    """
+    Server-side ReportLab PDF for a single admit card.
+    Query params: sid, exam, session (exam year)
+    Returns: application/pdf
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    from reportlab.platypus import (SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, HRFlowable)
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+    import io
+    from datetime import datetime
+
+    sid     = (request.args.get('sid') or '').strip()
+    exam    = (request.args.get('exam') or '').strip()
+    session = (request.args.get('session') or '').strip()
+    if not sid:
+        return jsonify({'ok': False, 'message': 'Missing sid'}), 400
+
+    student = Student.query.filter_by(id=sid).first()
+    if not student:
+        return jsonify({'ok': False, 'message': 'Student not found'}), 404
+
+    try:
+        buf = io.BytesIO()
+        doc = SimpleDocTemplate(buf, pagesize=A4,
+                                leftMargin=15*mm, rightMargin=15*mm,
+                                topMargin=12*mm, bottomMargin=12*mm)
+        styles  = getSampleStyleSheet()
+        navy    = colors.HexColor('#0d2b45')
+        gold    = colors.HexColor('#a97c28')
+        dark    = colors.HexColor('#333333')
+
+        h1 = ParagraphStyle('h1', parent=styles['Normal'], fontSize=14,
+                              textColor=navy, fontName='Helvetica-Bold', alignment=TA_CENTER, spaceAfter=1)
+        h2 = ParagraphStyle('h2', parent=styles['Normal'], fontSize=11,
+                              textColor=navy, fontName='Helvetica-Bold', alignment=TA_CENTER, spaceAfter=2)
+        sub_p = ParagraphStyle('sub', parent=styles['Normal'], fontSize=8,
+                                textColor=colors.HexColor('#555555'), alignment=TA_CENTER)
+        lbl   = ParagraphStyle('lbl', parent=styles['Normal'], fontSize=9, fontName='Helvetica-Bold')
+        val   = ParagraphStyle('val', parent=styles['Normal'], fontSize=9)
+        footer_p = ParagraphStyle('ftr', parent=styles['Normal'], fontSize=7,
+                                   textColor=colors.grey, alignment=TA_CENTER)
+
+        story = []
+        story.append(Paragraph('MOINUDDIN ADARSHA MOHILA COLLEGE', h1))
+        story.append(Paragraph('Shamimabad, Bagbari, Sylhet', sub_p))
+        story.append(Spacer(1, 2*mm))
+        story.append(HRFlowable(width='100%', thickness=2, color=navy))
+        story.append(Spacer(1, 2*mm))
+        story.append(Paragraph('ADMIT CARD', h2))
+        story.append(Paragraph(f'{exam}  |  Session: {session}', sub_p))
+        story.append(HRFlowable(width='100%', thickness=1, color=gold))
+        story.append(Spacer(1, 5*mm))
+
+        grp = getattr(student, 'group', '') or ''
+        grp_label = 'Business Studies' if grp == 'Business' else grp
+        info = [
+            ['Student Name', student.name or ''],
+            ["Father's Name", student.father or 'N/A'],
+            ["Mother's Name", student.mother or 'N/A'],
+            ['Roll Number',   student.roll or ''],
+            ['Registration',  getattr(student, 'reg', '') or 'N/A'],
+            ['Class',         student.cls or ''],
+            ['Group',         grp_label],
+            ['Examination',   f'{exam}  |  Session: {session}'],
+        ]
+        tbl_data = [[Paragraph(f'<b>{r[0]}</b>', lbl), Paragraph(r[1], val)] for r in info]
+        info_tbl = Table(tbl_data, colWidths=[55*mm, 115*mm])
+        info_tbl.setStyle(TableStyle([
+            ('BACKGROUND',    (0,0), (-1,-1), colors.HexColor('#f8faff')),
+            ('BOX',           (0,0), (-1,-1), 0.5, colors.HexColor('#aaaaaa')),
+            ('GRID',          (0,0), (-1,-1), 0.3, colors.HexColor('#cccccc')),
+            ('TOPPADDING',    (0,0), (-1,-1), 4),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+            ('LEFTPADDING',   (0,0), (-1,-1), 6),
+        ]))
+        story.append(info_tbl)
+        story.append(Spacer(1, 8*mm))
+
+        # Signature section
+        sign_data = [['Class Teacher / Invigilator', 'Principal']]
+        sign_tbl = Table(sign_data, colWidths=[90*mm, 90*mm])
+        sign_tbl.setStyle(TableStyle([
+            ('LINEABOVE',   (0,0), (-1,0), 0.5, dark),
+            ('ALIGN',       (0,0), (-1,-1), 'CENTER'),
+            ('FONTSIZE',    (0,0), (-1,-1), 8),
+            ('TOPPADDING',  (0,0), (-1,-1), 2),
+        ]))
+        story.append(sign_tbl)
+        story.append(Spacer(1, 4*mm))
+        story.append(HRFlowable(width='100%', thickness=0.5, color=colors.HexColor('#cccccc')))
+        story.append(Spacer(1, 2*mm))
+        ts = datetime.now().strftime('%d %b %Y, %I:%M:%S %p')
+        story.append(Paragraph(f'Generated: {ts} — Moinuddin Adarsha Mohila College AMS', footer_p))
+
+        doc.build(story)
+        buf.seek(0)
+        pdf_bytes = buf.read()
+
+        filename = f"AdmitCard_{(student.roll or 'student')}_{(student.name or 'student').replace(' ','_')}.pdf"
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
+
+
+# ── PDF Download Endpoint: Tabulation / Analytics Sheet ────────────────────
+@app.route('/api/pdf/tabulation-sheet', methods=['GET'])
+def pdf_tabulation_sheet():
+    """
+    Server-side ReportLab PDF for the class tabulation/analytics sheet.
+    Query params: cls, group, session, exam
+    Returns: application/pdf
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    from reportlab.platypus import (SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, HRFlowable)
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+    import io
+    from datetime import datetime
+
+    cls     = (request.args.get('cls') or '').strip()
+    group   = (request.args.get('group') or '').strip()
+    session = (request.args.get('session') or '').strip()
+    exam    = (request.args.get('exam') or '').strip()
+
+    if not cls or not group or not exam:
+        return jsonify({'ok': False, 'message': 'Missing cls, group or exam parameters'}), 400
+
+    try:
+        # Get students
+        query = Student.query.filter_by(cls=cls, group=group)
+        if session:
+            query = query.filter((Student.session == session) | (Student.year == session))
+        students = query.all()
+        if not students:
+            return jsonify({'ok': False, 'message': 'No students found for selected filters'}), 404
+
+        def _roll_key(s):
+            try: return (0, int(s.roll))
+            except: return (1, s.roll or '')
+        students = sorted(students, key=_roll_key)
+
+        # Collect marks summary
+        all_ids  = [s.id for s in students]
+        all_marks = _get_marks_dict(all_ids)
+
+        rows = []
+        for s in students:
+            m_all = (all_marks.get(s.id) or {})
+            m = m_all.get(exam)
+            if not m:
+                continue
+            total, gpa, passed = _compute_student_result(
+                s.id, all_marks, s.group or 'Science',
+                getattr(s, 'optional_subjects', '') or '',
+                cls=s.cls or 'Class-XI', exam_type=exam, student_obj=s
+            )
+            rows.append({
+                'name': s.name or '',
+                'roll': s.roll or '',
+                'total': total,
+                'gpa': round(gpa, 2),
+                'result': 'Pass' if passed else 'Fail',
+            })
+
+        rows.sort(key=lambda x: (-x['gpa'], -x['total']))
+        for i, r in enumerate(rows):
+            r['rank'] = i + 1
+
+        buf = io.BytesIO()
+        page_size = landscape(A4)
+        doc = SimpleDocTemplate(buf, pagesize=page_size,
+                                leftMargin=15*mm, rightMargin=15*mm,
+                                topMargin=12*mm, bottomMargin=12*mm)
+        styles = getSampleStyleSheet()
+        navy   = colors.HexColor('#0d2b45')
+        gold   = colors.HexColor('#a97c28')
+        green  = colors.HexColor('#166534')
+        red    = colors.HexColor('#b91c1c')
+
+        h1 = ParagraphStyle('h1', parent=styles['Normal'], fontSize=14, textColor=navy,
+                              fontName='Helvetica-Bold', alignment=TA_CENTER, spaceAfter=2)
+        sub_p = ParagraphStyle('sub', parent=styles['Normal'], fontSize=9,
+                                textColor=colors.HexColor('#555555'), alignment=TA_CENTER)
+        footer_p = ParagraphStyle('ftr', parent=styles['Normal'], fontSize=7,
+                                   textColor=colors.grey, alignment=TA_CENTER)
+        mk_hdr = ParagraphStyle('mkh', parent=styles['Normal'], fontSize=8,
+                                 textColor=colors.white, fontName='Helvetica-Bold', alignment=TA_CENTER)
+        mk_cell = ParagraphStyle('mkc', parent=styles['Normal'], fontSize=8.5, alignment=TA_CENTER)
+        mk_lft  = ParagraphStyle('mkl', parent=styles['Normal'], fontSize=8.5, alignment=TA_LEFT)
+
+        story = []
+        grp_label = 'Business Studies' if group == 'Business' else group
+        story.append(Paragraph('MOINUDDIN ADARSHA MOHILA COLLEGE', h1))
+        story.append(Paragraph(f'Tabulation Sheet — {cls} | {grp_label} | {exam}  Session: {session}', sub_p))
+        story.append(Spacer(1, 2*mm))
+        story.append(HRFlowable(width='100%', thickness=2, color=navy))
+        story.append(Spacer(1, 3*mm))
+
+        tbl_data = [[
+            Paragraph('<b>Rank</b>', mk_hdr),
+            Paragraph('<b>Roll No.</b>', mk_hdr),
+            Paragraph('<b>Student Name</b>', mk_hdr),
+            Paragraph('<b>Total Marks</b>', mk_hdr),
+            Paragraph('<b>GPA</b>', mk_hdr),
+            Paragraph('<b>Result</b>', mk_hdr),
+        ]]
+        tbl_style = [
+            ('BACKGROUND',    (0,0), (-1,0), colors.HexColor('#0d2b45')),
+            ('TEXTCOLOR',     (0,0), (-1,0), colors.white),
+            ('GRID',          (0,0), (-1,-1), 0.3, colors.HexColor('#cccccc')),
+            ('VALIGN',        (0,0), (-1,-1), 'MIDDLE'),
+            ('TOPPADDING',    (0,0), (-1,-1), 3),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+            ('LEFTPADDING',   (0,0), (-1,-1), 4),
+        ]
+        for i, r in enumerate(rows):
+            passed = r['result'] == 'Pass'
+            res_para = Paragraph(
+                f"<font color='{'#166534' if passed else '#b91c1c'}'><b>{r['result']}</b></font>",
+                mk_cell)
+            tbl_data.append([
+                Paragraph(str(r['rank']), mk_cell),
+                Paragraph(str(r['roll']), mk_cell),
+                Paragraph(r['name'], mk_lft),
+                Paragraph(str(r['total']), mk_cell),
+                Paragraph(f"{r['gpa']:.2f}", mk_cell),
+                res_para,
+            ])
+            if i % 2 == 1:
+                tbl_style.append(('BACKGROUND', (0,i+1), (-1,i+1), colors.HexColor('#f7f7f7')))
+
+        col_w = page_size[0] - 30*mm
+        tbl = Table(tbl_data, colWidths=[20*mm, 25*mm, col_w-100*mm, 30*mm, 25*mm, 25*mm])
+        tbl.setStyle(TableStyle(tbl_style))
+        story.append(tbl)
+        story.append(Spacer(1, 4*mm))
+
+        total_students = len(rows)
+        passed_count   = sum(1 for r in rows if r['result'] == 'Pass')
+        avg_gpa        = round(sum(r['gpa'] for r in rows)/total_students, 2) if rows else 0
+
+        summary_data = [
+            [f'Total Students: {total_students}', f'Passed: {passed_count}',
+             f'Failed: {total_students - passed_count}', f'Average GPA: {avg_gpa:.2f}']
+        ]
+        sum_tbl = Table(summary_data, colWidths=[col_w/4]*4)
+        sum_tbl.setStyle(TableStyle([
+            ('BACKGROUND',    (0,0), (-1,-1), colors.HexColor('#f0f4f8')),
+            ('BOX',           (0,0), (-1,-1), 0.5, colors.HexColor('#cccccc')),
+            ('ALIGN',         (0,0), (-1,-1), 'CENTER'),
+            ('FONTNAME',      (0,0), (-1,-1), 'Helvetica-Bold'),
+            ('FONTSIZE',      (0,0), (-1,-1), 9),
+            ('TOPPADDING',    (0,0), (-1,-1), 5),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ]))
+        story.append(sum_tbl)
+        story.append(Spacer(1, 4*mm))
+        story.append(HRFlowable(width='100%', thickness=0.5, color=colors.HexColor('#cccccc')))
+        story.append(Spacer(1, 2*mm))
+        ts = datetime.now().strftime('%d %b %Y, %I:%M:%S %p')
+        story.append(Paragraph(f'Generated: {ts} — Moinuddin Adarsha Mohila College AMS', footer_p))
+
+        doc.build(story)
+        buf.seek(0)
+        pdf_bytes = buf.read()
+
+        filename = f"Tabulation_{cls}_{group}_{exam}.pdf".replace(' ', '_')
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
+
+
+# ── PDF Download Endpoint: Result Summary (public, by sid) ──────────────────
+@app.route('/api/pdf/result-summary-public', methods=['GET'])
+def pdf_result_summary_public():
+    """
+    Public (no auth) server-side PDF for result_summery.html QR page.
+    Same as /api/pdf/result-summary but accessible without login.
+    """
+    return pdf_result_summary()
+
+
+@app.route('/api/pdf/result-cards-batch', methods=['GET'])
+def pdf_result_cards_batch():
+    """
+    Server-side ReportLab PDF for batch result cards (Result-card.html).
+    Query params: cls, group, session, exam
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    cls     = (request.args.get('cls') or '').strip()
+    group   = (request.args.get('group') or '').strip()
+    session = (request.args.get('session') or '').strip()
+    exam    = (request.args.get('exam') or '').strip()
+
+    if not cls or not group or not exam:
+        return jsonify({'ok': False, 'message': 'Missing cls, group, or exam parameter'}), 400
+
+    try:
+        import json as _json
+        from pdf_generator import build_batch_results_pdf
+
+        query = Student.query.filter_by(cls=cls, group=group)
+        if session:
+            norm_s = session.replace('\u2013', '-').strip()
+            query = query.filter((Student.session == norm_s) | (Student.year == norm_s))
+        students = query.all()
+
+        def _roll_key(s):
+            try: return (0, int(s.roll))
+            except (ValueError, TypeError): return (1, s.roll or '')
+        students = sorted(students, key=_roll_key)
+
+        if not students:
+            return jsonify({'ok': False, 'message': 'No students found for selected filters'}), 404
+
+        items = []
+        for s in students:
+            with app.test_request_context(f'/api/public/result-summary?sid={s.id}&exam={exam}'):
+                resp = _public_result_summary_inner()
+            data = resp.get_json() if hasattr(resp, 'get_json') else _json.loads(resp.data)
+            if data.get('ok') and data.get('exam_type') == exam:
+                items.append(data)
+
+        if not items:
+            return jsonify({'ok': False, 'message': 'No results recorded for this exam among selected students'}), 404
+
+        pdf_bytes = build_batch_results_pdf(items)
+        filename = f"Result_Cards_Batch_{group}_{cls}_{session}_{exam}.pdf".replace(' ', '_')
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
+
+
+@app.route('/api/pdf/admit-cards-batch', methods=['GET'])
+def pdf_admit_cards_batch():
+    """
+    Server-side ReportLab PDF for batch admit cards (Admit-card.html).
+    Query params: cls, group, session, exam
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    cls     = (request.args.get('cls') or '').strip()
+    group   = (request.args.get('group') or '').strip()
+    session = (request.args.get('session') or '').strip()
+    exam    = (request.args.get('exam') or '').strip()
+
+    if not cls or not group:
+        return jsonify({'ok': False, 'message': 'Missing cls or group parameter'}), 400
+
+    try:
+        from pdf_generator import build_batch_admit_cards_pdf
+
+        query = Student.query.filter_by(cls=cls, group=group)
+        if session:
+            norm_s = session.replace('\u2013', '-').strip()
+            query = query.filter((Student.session == norm_s) | (Student.year == norm_s))
+        students = query.all()
+
+        def _roll_key(s):
+            try: return (0, int(s.roll))
+            except (ValueError, TypeError): return (1, s.roll or '')
+        students = sorted(students, key=_roll_key)
+
+        if not students:
+            return jsonify({'ok': False, 'message': 'No students found for selected filters'}), 404
+
+        pdf_bytes = build_batch_admit_cards_pdf(students, exam or 'Examination', session or '')
+        filename = f"AdmitCards_{cls.replace('-', '')}_{group}_{session or 'all'}.pdf".replace(' ', '_')
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
+
+
+@app.route('/api/pdf/application-copy', methods=['GET'])
+def pdf_application_copy():
+    """
+    Server-side ReportLab PDF for an Admission Application Copy.
+    Query param: app (application_no)
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    app_no = (request.args.get('app') or '').strip()
+    if not app_no:
+        return jsonify({'ok': False, 'message': 'Missing app parameter'}), 400
+
+    try:
+        from pdf_generator import build_application_copy_pdf
+        record = AdmissionApplication.query.filter_by(application_no=app_no).first()
+        if not record:
+            return jsonify({'ok': False, 'message': 'Application not found'}), 404
+
+        pdf_bytes = build_application_copy_pdf(record)
+        filename = f"Application_{app_no}.pdf".replace(' ', '_')
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
+
+
+@app.route('/api/pdf/export-printable', methods=['POST'])
+def pdf_export_printable():
+    """
+    Generic ReportLab PDF generator for any page's printable area.
+    Accepts JSON: { title, subtitle, orientation, filename, tables, notes, signatures }
+    """
+    if not HAS_REPORTLAB:
+        return jsonify({'ok': False, 'message': 'ReportLab not installed on server'}), 500
+
+    try:
+        from pdf_generator import build_generic_printable_pdf
+        payload = request.get_json(force=True, silent=True) or {}
+        pdf_bytes = build_generic_printable_pdf(payload)
+        raw_name = (payload.get('filename') or 'Report.pdf').strip()
+        safe_name = ''.join(c for c in raw_name if c.isalnum() or c in ('_', '-', '.')) or 'Report.pdf'
+        if not safe_name.lower().endswith('.pdf'):
+            safe_name += '.pdf'
+        return Response(
+            pdf_bytes,
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{safe_name}"',
+                'Content-Length': str(len(pdf_bytes)),
+            }
+        )
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return jsonify({'ok': False, 'message': f'PDF generation failed: {str(e)}'}), 500
 
 
 # ─────────────────────────────────────────────

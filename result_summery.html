@@ -109,9 +109,27 @@
     .fail-badge { background: #fef2f2; color: var(--red); border-color: #fecaca; }
 
     @media print {
-      body { background: #fff; padding: 0; }
-      .print-bar { display: none; }
-      .rc-page { box-shadow: none; }
+      body { background: #fff; padding: 0; margin: 0; }
+      @page { size: A4 portrait; margin: 8mm 10mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+      /* Hide everything except the result card */
+      .print-bar,
+      #state-loading,
+      #state-error,
+      .no-print { display: none !important; }
+      /* Show and clean the result card */
+      #state-result { display: block !important; width: 100% !important; max-width: 100% !important; }
+      .rc-page {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        font-size: 10pt;
+      }
+      .rc-marks-tbl th { background: #333 !important; color: #fff !important; }
+      .rc-marks-tbl tfoot td { background: #333 !important; color: #fff !important; }
+      .rc-exam-hdr { background: #000 !important; color: #fff !important; }
     }
     @media (max-width: 600px) {
       .rc-college-hdr { grid-template-columns: 80px 1fr 90px; gap: 4px; }
@@ -149,7 +167,6 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const sid  = params.get('sid')  || '';
@@ -334,15 +351,25 @@
     }
 
     function downloadPDF() {
-      const el = document.getElementById('rc-printable');
-      if (!el) return;
-      html2pdf().set({
-        margin: [0,0,0,0],
-        filename: `Result_${sid}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2.5, useCORS: true, letterRendering: true, logging: false, windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(el).save();
+      if (!sid) { alert('No student ID found in URL.'); return; }
+      const btn = document.getElementById('btn-pdf');
+      if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF…'; }
+      const url = `/api/pdf/result-summary-public?sid=${encodeURIComponent(sid)}&exam=${encodeURIComponent(exam||'')}`;
+      fetch(url)
+        .then(r => {
+          if (!r.ok) return r.json().then(d => { throw new Error(d.message || 'PDF generation failed'); });
+          return r.blob();
+        })
+        .then(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `Result_${sid}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+        })
+        .catch(err => alert('PDF download failed: ' + err.message))
+        .finally(() => { if (btn) { btn.disabled = false; btn.textContent = 'Download PDF'; } });
     }
 
     fetchResult();

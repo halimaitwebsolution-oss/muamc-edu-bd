@@ -7,7 +7,6 @@
   <title>Admit Card — Moinuddin Adarsha Mohila College</title>
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
@@ -302,6 +301,13 @@
         margin-left: 0 !important;
         padding: 14px 10px !important;
       }
+    }
+    /* Final Print Area Override */
+    @media print {
+      html, body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .top-nav-bar, .site-header, .sidebar-overlay, #page-loader, .no-print,
+      .ac-sel, .btn-row, .pg-hd, #admit-modal { display: none !important; }
+      .main { margin: 0 !important; padding: 0 !important; width: 100% !important; display: block !important; }
     }
 </style>
 
@@ -979,16 +985,30 @@
     }
 
     function downloadAdmitModalPDF() {
-      const el = _currentAdmitId ? $('ac-' + _currentAdmitId) : $('admit-modal-body').firstElementChild;
-      if (!el) return;
-      const stu = _currentAdmitId ? _students.find(s => s.id === _currentAdmitId) : null;
-      html2pdf().set({
-        margin: [0,0,0,0],
-        filename: `AdmitCard_${stu ? stu.roll + '_' + stu.name : 'admit'}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2.5, useCORS: true, letterRendering: true, logging: false, windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(el).save();
+      if (!_currentAdmitId) { alert('No student selected.'); return; }
+      const stu = _students.find(s => s.id === _currentAdmitId);
+      const et  = $$('ad-exam') || '';
+      const ey  = $$('ad-session') || (stu ? (stu.session || stu.year || '') : '');
+      const btn = document.querySelector('#admit-modal .btn-gold, #admit-modal button[onclick*="downloadAdmitModalPDF"]');
+      const origTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF…'; }
+
+      const url = `/api/pdf/admit-card?sid=${encodeURIComponent(_currentAdmitId)}&exam=${encodeURIComponent(et)}&session=${encodeURIComponent(ey)}`;
+      fetch(url)
+        .then(r => {
+          if (!r.ok) return r.json().then(d => { throw new Error(d.message || 'PDF generation failed'); });
+          return r.blob();
+        })
+        .then(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `AdmitCard_${stu ? stu.roll + '_' + stu.name : 'admit'}.pdf`.replace(/\s+/g, '_');
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+        })
+        .catch(err => alert('PDF download failed: ' + err.message))
+        .finally(() => { if (btn) { btn.disabled = false; btn.textContent = origTxt; } });
     }
 
     // ── Batch Print (all filtered students, one window) ───────────────────
@@ -1020,46 +1040,34 @@
       }, 400);
     }
 
-    // ── Batch Download PDF (single merged PDF of all filtered students) ───
+    // ── Batch Download PDF (single merged PDF of all filtered students via ReportLab) ───
     async function batchDownloadPDF() {
       if (!_filteredStudents.length) { alert('No students loaded. Select a class and group first.'); return; }
       const btn = $('batch-pdf-btn');
       btn.disabled = true; btn.textContent = 'Generating...';
 
-      const et = $$('ad-exam'), ey = $$('ad-session');
+      const et  = $$('ad-exam'), ey = $$('ad-session');
       const cls = $$('ad-class'), grp = $$('ad-group');
 
-      // Build a hidden container with all admit cards
-      const container = document.createElement('div');
-      container.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;';
-      _filteredStudents.forEach((s, idx) => {
-        const qrId = 'bdl-qr-' + s.id;
-        const wrapper = document.createElement('div');
-        wrapper.style.pageBreakAfter = 'always';
-        wrapper.innerHTML = buildAdmit(s, et, ey, qrId);
-        container.appendChild(wrapper);
-      });
-      document.body.appendChild(container);
-
-      // Generate QR codes
-      await new Promise(r => setTimeout(r, 100));
-      _filteredStudents.forEach(s => {
-        const el = document.getElementById('bdl-qr-' + s.id);
-        if (el) try { el.innerHTML = ''; new QRCode(el, { text: `ADMIT | ${s.name} | Roll: ${s.roll} | ${et} ${ey}`, width: 64, height: 64, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch(e) {}
-      });
-
-      await new Promise(r => setTimeout(r, 300));
-      const fname = `AdmitCards_${cls.replace('-','')}_${grp}_${new Date().toISOString().slice(0,10)}.pdf`;
-      await html2pdf().set({
-        margin: [5,5,5,5],
-        filename: fname,
-        image: { type: 'jpeg', quality: 0.97 },
-        html2canvas: { scale: 2.2, useCORS: true, letterRendering: true, logging: false, windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(container).save();
-
-      document.body.removeChild(container);
-      btn.disabled = false; btn.textContent = 'Download All PDFs';
+      try {
+        const url = `/api/pdf/admit-cards-batch?cls=${encodeURIComponent(cls)}&group=${encodeURIComponent(grp)}&session=${encodeURIComponent(ey)}&exam=${encodeURIComponent(et)}`;
+        const r = await fetch(url);
+        if (!r.ok) {
+          const d = await r.json();
+          throw new Error(d.message || 'PDF generation failed');
+        }
+        const blob = await r.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `AdmitCards_${cls.replace('-','')}_${grp}_${new Date().toISOString().slice(0,10)}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+      } catch (err) {
+        alert('PDF download failed: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Download All PDFs';
+      }
     }
 
     // ── Auth ───────────────────────────────────────────────────────────────

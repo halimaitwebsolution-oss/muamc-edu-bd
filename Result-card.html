@@ -7,7 +7,6 @@
   <title>Result Card — Moinuddin Adarsha Mohila College</title>
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -214,8 +213,17 @@
       @page { size: A4 portrait; margin: 8mm 10mm; }
       .no-print { display: none !important; }
       body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-      .top-nav-bar, .site-header, .rc-sel-card, .res-subtab-bar, .btn-row, .pg-hd { display: none !important; }
+
+      /* Hide ALL navigation / UI chrome */
+      .top-nav-bar, .site-header, .sidebar-overlay,
+      .rc-sel-card, .res-subtab-bar, .btn-row, .pg-hd,
+      #result-modal, .result-modal-footer,
+      .card-head, .pg-hd { display: none !important; }
+
+      /* Strip main container chrome */
       .main { padding: 0 !important; margin: 0 !important; }
+
+      /* Each result card page fills A4 */
       .rc-page {
         width: 100% !important;
         min-height: 277mm !important;
@@ -397,6 +405,14 @@
         margin-left: 0 !important;
         padding: 14px 10px !important;
       }
+    }
+    /* Final Print Area Override (must come after mobile overrides) */
+    @media print {
+      html, body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .top-nav-bar, .site-header, .sidebar-overlay, #page-loader, .no-print,
+      .rc-sel-card, .res-subtab-bar, .btn-row, .pg-hd, #result-modal { display: none !important; }
+      .main { margin: 0 !important; padding: 0 !important; width: 100% !important; display: block !important; }
+      #batch-print-output { display: block !important; }
     }
 </style>
 
@@ -1375,7 +1391,7 @@
       const ord = n => n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
       const ts = new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
 
-      body.innerHTML = `<div class="rc-page" id="rc-printable-modal">
+      body.innerHTML = `<div class="rc-page" id="rc-printable-modal" data-sid="${stu.id}" data-exam="${examType}">
         <div class="rc-college-hdr">
           <div class="rc-col-left">${photoBlock}<div class="rc-stu-photo-lbl">Candidate's Photo</div></div>
           <div class="rc-col-mid">
@@ -1482,15 +1498,32 @@
     }
 
     function downloadResultModalPDF() {
-      const el = $('rc-printable-modal');
+      const el    = $('rc-printable-modal');
       if (!el) return;
       const title = $('result-modal-title');
-      html2pdf().set({
-        margin: [0,0,0,0], filename: `Result_${title?.textContent}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2.5, useCORS: true, letterRendering: true, logging: false, windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(el).save();
+      // Try to get the student ID from the modal title or a data attribute
+      const sid = el.getAttribute('data-sid') || '';
+      const exam = el.getAttribute('data-exam') || '';
+      if (sid) {
+        // Server-side PDF via ReportLab
+        const btn = document.querySelector('.result-modal-footer .btn-gold, .result-modal-footer button');
+        if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
+        const url = `/api/pdf/result-summary?sid=${encodeURIComponent(sid)}&exam=${encodeURIComponent(exam)}`;
+        fetch(url)
+          .then(r => r.ok ? r.blob() : r.json().then(d => { throw new Error(d.message); }))
+          .then(blob => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Result_${title?.textContent || sid}.pdf`;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+          })
+          .catch(err => alert('PDF download failed: ' + err.message))
+          .finally(() => { if (btn) { btn.disabled = false; btn.textContent = 'Download PDF'; }});
+      } else {
+        // Fallback: open print dialog for the modal content
+        printResultModal();
+      }
     }
 
     // -- Batch results cards generation and print/pdf actions ----------------
@@ -1712,19 +1745,31 @@
     function downloadBatchResultCardsPDF() {
       const cls = $$('ptr-class'), grp = $$('ptr-group'), sn = $$('ptr-session'), et = $$('ptr-exam');
       if (!cls || !grp || !sn || !et) { alert('Please select Class, Group, Session and Exam.'); return; }
-      
+
       const container = $('batch-print-output');
       const pages = container.querySelectorAll('.rc-page');
       if (!pages.length) { alert('No result cards generated to download.'); return; }
 
-      html2pdf().set({
-        margin: [0,0,0,0],
-        filename: `Result_Cards_Batch_${grp}_${cls}_${sn}_${et}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2.0, useCORS: true, letterRendering: true, logging: false, windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'] }
-      }).from(container).save();
+      const btn = document.querySelector('#tab-batch-print .btn-gold, button[onclick*="downloadBatchResultCardsPDF"]');
+      const origTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF…'; }
+
+      const url = `/api/pdf/result-cards-batch?cls=${encodeURIComponent(cls)}&group=${encodeURIComponent(grp)}&session=${encodeURIComponent(sn)}&exam=${encodeURIComponent(et)}`;
+      fetch(url)
+        .then(r => {
+          if (!r.ok) return r.json().then(d => { throw new Error(d.message || 'PDF generation failed'); });
+          return r.blob();
+        })
+        .then(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `Result_Cards_Batch_${grp}_${cls}_${sn}_${et}.pdf`.replace(/\s+/g, '_');
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+        })
+        .catch(err => alert('PDF download failed: ' + err.message))
+        .finally(() => { if (btn) { btn.disabled = false; btn.textContent = origTxt; } });
     }
 
     // -- Auth ---------------------------------------------------------------

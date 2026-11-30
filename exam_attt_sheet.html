@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="/static/js/pdf-export.js"></script>
   <style>
     :root {
       --navy: #0d2b45; --navy2: #174070; --navy3: #1f5490;
@@ -230,13 +231,10 @@
 
     /* ═══ PRINT ═══ */
     @media print {
-      .no-print { display: none !important; }
-      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-      .main { padding: 0 !important; margin: 0 !important; }
-      .main > .pg-hd,
-      .main > .card,
-      #sheet-controls-wrap { display: none !important; }
-      #sheet-output { display: block !important; margin: 0 !important; }
+      .no-print, .top-nav-bar, .site-header, .sidebar-overlay, #page-loader { display: none !important; }
+      html, body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .main { padding: 0 !important; margin: 0 !important; display: none !important; }
+      #sheet-output { display: block !important; margin: 0 !important; width: 100% !important; }
       .att-sheet-page {
         box-shadow: none !important;
         border: none !important;
@@ -470,6 +468,7 @@
     <div id="sheet-controls-wrap" class="no-print" style="display:none;">
       <div class="sheet-controls">
         <button class="btn btn-success" onclick="window.print()">Print</button>
+        <button class="btn btn-primary" id="btn-att-pdf" onclick="downloadAttendancePDF()">Download PDF</button>
         <button class="btn btn-outline" onclick="clearSheet()">Clear Sheet</button>
         <span id="sheet-summary" style="font-size:.8rem;color:var(--muted);font-weight:600;"></span>
       </div>
@@ -480,6 +479,20 @@
   <div id="sheet-output"></div>
 
   <script>
+    function downloadAttendancePDF() {
+      const cls  = document.getElementById('gen-class')?.value || '';
+      const grp  = document.getElementById('gen-group')?.value || '';
+      const exam = document.getElementById('gen-exam')?.value || '';
+      exportPrintablePDF({
+        element: '#sheet-output',
+        button: '#btn-att-pdf',
+        title: 'Exam Attendance Sheet',
+        subtitle: [cls, grp, exam].filter(Boolean).join(' | '),
+        orientation: 'landscape',
+        filename: `Attendance_Sheet_${cls}_${grp}_${exam}.pdf`.replace(/\s+/g, '_'),
+        signatures: ['Invigilator Signature', 'Hall Superintendent', 'Principal'],
+      });
+    }
     // ── API wrapper ───────────────────────────────────────────────────────────
     (function () {
       const base = window.API_BASE !== undefined ? window.API_BASE : window.location.origin;

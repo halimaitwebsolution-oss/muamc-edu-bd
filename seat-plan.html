@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/css/all.min.css">
   <!-- JsBarcode for roll number barcode on stickers (CDN with local fallback) -->
   <script src="/static/js/JsBarcode.all.min.js"></script>
+  <script src="/static/js/pdf-export.js"></script>
   <script>
     if (typeof JsBarcode === 'undefined') {
       document.write('<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>');
@@ -385,6 +386,7 @@
       }
 
       html, body {
+        display: block !important;
         background: #fff !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -396,6 +398,7 @@
 
       /* ═══ ABSOLUTELY HIDE ALL WEBSITE UI CHROME ═══ */
       .no-print,
+      #page-loader,
       .top-nav-bar,
       .site-header,
       .sidebar-overlay,
@@ -882,6 +885,9 @@
             <button class="btn btn-primary" onclick="printStickers()" style="align-self:flex-end;">
               <i class="fas fa-print"></i> Print Stickers
             </button>
+            <button class="btn btn-gold" id="btn-pdf-stickers" onclick="downloadStickersPDF()" style="align-self:flex-end;">
+              Download PDF
+            </button>
           </div>
         </div>
       </div>
@@ -915,6 +921,7 @@
               </select>
             </div>
             <button class="btn btn-primary" onclick="printRoomSheet()" style="align-self:flex-end;">Print Room Sheet</button>
+            <button class="btn btn-gold" id="btn-pdf-roomsheet" onclick="downloadRoomSheetPDF()" style="align-self:flex-end;">Download PDF</button>
           </div>
         </div>
       </div>
@@ -944,7 +951,10 @@
             <p style="font-size:.84rem;font-weight:600;color:var(--navy);">Center Summary Sheet</p>
             <p style="font-size:.76rem;color:var(--muted);margin-top:2px;">Full overview of all rooms and students. Print and post on the notice board.</p>
           </div>
-          <button class="btn btn-primary" onclick="printCenterSummary()">Print Summary</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="printCenterSummary()">Print Summary</button>
+            <button class="btn btn-gold" id="btn-pdf-summary" onclick="downloadCenterSummaryPDF()">Download PDF</button>
+          </div>
         </div>
       </div>
 
@@ -1875,6 +1885,39 @@
       setTimeout(() => {
         window.print();
       }, 150);
+    }
+
+    function downloadStickersPDF() {
+      if (!seatPlan || !seatPlan.length) { alert('No seat plan generated. Go to Configure tab first.'); return; }
+      exportPrintablePDF({
+        element: '#stickers-container',
+        button: '#btn-pdf-stickers',
+        title: 'Exam Seat Plan — Seat Stickers',
+        orientation: 'landscape',
+        filename: 'Seat_Plan_Stickers.pdf',
+      });
+    }
+
+    function downloadRoomSheetPDF() {
+      if (!seatPlan || !seatPlan.length) { alert('No seat plan generated. Go to Configure tab first.'); return; }
+      exportPrintablePDF({
+        element: '#room-sheet-screen',
+        button: '#btn-pdf-roomsheet',
+        title: 'Exam Room Seat Plan Sheet',
+        orientation: 'portrait',
+        filename: 'Seat_Plan_Room_Sheet.pdf',
+      });
+    }
+
+    function downloadCenterSummaryPDF() {
+      if (!seatPlan || !seatPlan.length) { alert('No seat plan generated. Go to Configure tab first.'); return; }
+      exportPrintablePDF({
+        element: '#summary-screen',
+        button: '#btn-pdf-summary',
+        title: 'Exam Center Summary',
+        orientation: 'portrait',
+        filename: 'Seat_Plan_Center_Summary.pdf',
+      });
     }
 
     // ══════════════════════════════════════════════════

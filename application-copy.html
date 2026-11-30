@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admission Form — Application Copy</title>
+  <script src="/static/js/pdf-export.js"></script>
   <style>
     /* ═══════════ RESET & PRINT SETUP ═══════════ */
     * {
@@ -398,10 +399,15 @@
 
     /* ═══════════ PRINT MEDIA STYLES ═══════════ */
     @media print {
-      body {
+      html, body {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
         background: #fff !important;
         color: #000 !important;
         font-size: 13px !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       .toolbar-screen {
         display: none !important;
@@ -430,6 +436,7 @@
     <input type="text" id="app-search-input" placeholder="Enter Application No (e.g. ADM-2026-0003)" style="text-transform:uppercase;">
     <button type="button" class="btn-search" onclick="fetchAndDisplayApplication()">Load Application</button>
     <button type="button" class="btn-print-page" onclick="window.print()">Print Form</button>
+    <button type="button" class="btn-print-page" id="btn-app-pdf" style="background:#a97c28;" onclick="downloadApplicationCopyPDF()">Download PDF</button>
     <div class="err-msg-banner" id="err-banner"></div>
   </div>
 
@@ -989,6 +996,34 @@
     document.getElementById('app-search-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') fetchAndDisplayApplication();
     });
+
+    function downloadApplicationCopyPDF() {
+      const appNo = (document.getElementById('app-search-input')?.value || '').trim();
+      if (appNo) {
+        const btn = document.getElementById('btn-app-pdf');
+        const orig = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF…'; }
+        fetch('/api/pdf/application-copy?app=' + encodeURIComponent(appNo))
+          .then(r => r.ok ? r.blob() : r.json().then(d => { throw new Error(d.message || 'PDF failed'); }))
+          .then(blob => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Application_${appNo}.pdf`;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+          })
+          .catch(err => alert('PDF download failed: ' + err.message))
+          .finally(() => { if (btn) { btn.disabled = false; btn.textContent = orig; } });
+      } else {
+        exportPrintablePDF({
+          element: '#sheet-page',
+          button: '#btn-app-pdf',
+          title: 'Admission Application Copy',
+          orientation: 'portrait',
+          filename: 'Admission_Application_Copy.pdf',
+        });
+      }
+    }
   </script>
 </body>
 </html>

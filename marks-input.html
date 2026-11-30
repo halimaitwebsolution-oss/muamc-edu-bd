@@ -6,6 +6,7 @@
 <title>Mark Input - MAMC Academic Management System</title>
 <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="/static/js/pdf-export.js"></script>
 <style>
 /* ═══════════════ DESIGN TOKENS ═══════════════ */
 :root{
@@ -299,11 +300,12 @@ body{font-family:'Source Sans 3',sans-serif;background:var(--slate);color:var(--
 
 /* ═══════════════ PRINT STYLES ═══════════════ */
 @media print{
-  body{padding-top:0!important;background:#fff!important;}
-  .top-nav-bar,.page-footer,.mode-tabs,.batch-filter-bar,.batch-status-bar,.no-print{display:none!important;}
-  .main-container{padding:0!important;max-width:100%!important;}
+  html, body{display:block!important;height:auto!important;overflow:visible!important;padding-top:0!important;background:#fff!important;}
+  .top-nav-bar,.page-footer,.mode-tabs,.batch-filter-bar,.batch-status-bar,.no-print,#page-loader{display:none!important;}
+  .main-container{padding:0!important;max-width:100%!important;display:block!important;}
   .back-link{display:none!important;}
   #student-mode-section{display:none!important;}
+  #batch-mode-section{display:block!important;}
   #batch-bulk-card{display:none!important;}
   #batch-print-header{display:block!important;}
   .batch-table-wrap{box-shadow:none!important;border:1px solid #ccc!important;}
@@ -649,6 +651,7 @@ body{font-family:'Source Sans 3',sans-serif;background:var(--slate);color:var(--
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-success" id="batch-save-btn" onclick="saveBatchMarks()">Save All Marks</button>
           <button class="btn btn-outline" id="batch-print-btn" onclick="printBatchSheet()" style="display:none;">Print Sheet</button>
+          <button class="btn btn-primary" id="batch-pdf-btn" onclick="downloadBatchMarksPDF()" style="display:none;">Download PDF</button>
         </div>
       </div>
     </div>
@@ -1601,6 +1604,7 @@ async function loadBatchStudents(){
     $('batch-count-label').textContent= `${students.length} student${students.length===1?'':'s'} loaded`;
     $('batch-action-bar').style.display = 'block';
     $('batch-print-btn').style.display = 'none';
+    if($('batch-pdf-btn')) $('batch-pdf-btn').style.display = 'none';
     $('batch-progress-wrap').style.display = 'none';
 
     // Update print header
@@ -1863,6 +1867,7 @@ async function saveBatchMarks(){
         (skipped ? ` ${skipped} empty student row${skipped===1?'':'s'} skipped.` : ''));
       
       $('batch-print-btn').style.display = 'inline-flex';
+      if($('batch-pdf-btn')) $('batch-pdf-btn').style.display = 'inline-flex';
     } else {
       throw new Error(res.message || 'Server error');
     }
@@ -1882,6 +1887,19 @@ function printBatchSheet(){
   }
   // Make sure batch section is visible (it will be during print via CSS)
   window.print();
+}
+
+function downloadBatchMarksPDF(){
+  if(!batchStudents.length){ alert('No marks sheet to download. Load students first.'); return; }
+  const hdrTitle = (document.getElementById('batch-print-header')?.innerText || 'Marks Sheet').replace(/\s+/g, ' ').trim();
+  exportPrintablePDF({
+    element: '#batch-table-wrap',
+    button: '#batch-pdf-btn',
+    title: 'Marks Input Sheet',
+    subtitle: hdrTitle,
+    orientation: 'portrait',
+    filename: 'Marks_Sheet.pdf',
+  });
 }
 
 async function doLogout() {
